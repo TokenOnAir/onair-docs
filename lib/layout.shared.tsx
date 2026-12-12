@@ -21,7 +21,7 @@ export function baseOptions(): BaseLayoutProps {
       { text: 'User guide', url: '/docs/guide', active: 'nested-url' },
       { text: 'Developers', url: '/docs/developers', active: 'nested-url' },
       { text: 'Playground', url: '/playground', active: 'url' },
-      { text: 'llms.txt', url: '/llms.txt' },
+      { text: 'llms.txt', url: '/llms.txt', external: true },
     ],
   };
 }

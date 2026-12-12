@@ -1,3 +1,5 @@
+/llms /llms.txt 301
+/llms/ /llms.txt 301
 /docs.md /llms.mdx/docs.md 200
 /docs/guide/llms-full.txt /llms.mdx/docs/guide/llms-full.txt 200
 /docs/developers/llms-full.txt /llms.mdx/docs/developers/llms-full.txt 200
