@@ -14,7 +14,7 @@ import {
   SELL_ORDER_TYPES,
   EIP712_DOMAIN_NAME,
   EIP712_DOMAIN_VERSION,
-} from "@ojapredict/sdk";
+} from "@tokenonair/sdk";
 ```
 
 None of these functions sign anything, validate their input or throw. They only arrange data.
@@ -29,7 +29,7 @@ function buildBuyOrderTypedData(params: {
   routerAddress: `0x${string}`;
   order: BuyOrderMessage;
 }): {
-  domain: { name: "OjaPredictRouter"; version: "1"; chainId: number; verifyingContract: `0x${string}` };
+  domain: { name: "OnAirRouter"; version: "1"; chainId: number; verifyingContract: `0x${string}` };
   types: typeof BUY_ORDER_TYPES;
   primaryType: "BuyOrder";
   message: BuyOrderMessage;
@@ -61,7 +61,7 @@ The order has these fields.
 ### Example
 
 ```ts
-import { buildBuyOrderTypedData, encodeBuilderId } from "@ojapredict/sdk";
+import { buildBuyOrderTypedData, encodeBuilderId } from "@tokenonair/sdk";
 
 const typedData = buildBuyOrderTypedData({
   chainId: 84532,
@@ -83,7 +83,7 @@ const typedData = buildBuyOrderTypedData({
 ```ts
 {
   domain: {
-    name: "OjaPredictRouter",
+    name: "OnAirRouter",
     version: "1",
     chainId: 84532,
     verifyingContract: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
@@ -143,7 +143,7 @@ function buildSellOrderTypedData(params: {
   routerAddress: `0x${string}`;
   order: SellOrderMessage;
 }): {
-  domain: { name: "OjaPredictRouter"; version: "1"; chainId: number; verifyingContract: `0x${string}` };
+  domain: { name: "OnAirRouter"; version: "1"; chainId: number; verifyingContract: `0x${string}` };
   types: typeof SELL_ORDER_TYPES;
   primaryType: "SellOrder";
   message: SellOrderMessage;
@@ -192,7 +192,7 @@ function buildRouterDomain(
   chainId: number,
   verifyingContract: `0x${string}`
 ): {
-  name: "OjaPredictRouter";
+  name: "OnAirRouter";
   version: "1";
   chainId: number;
   verifyingContract: `0x${string}`;
@@ -204,7 +204,7 @@ function buildRouterDomain(
 ```ts
 buildRouterDomain(8453, "0x0165878A594ca255338adfa4d48449f69242Eb8F");
 // {
-//   name: "OjaPredictRouter",
+//   name: "OnAirRouter",
 //   version: "1",
 //   chainId: 8453,
 //   verifyingContract: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
@@ -215,7 +215,7 @@ buildRouterDomain(8453, "0x0165878A594ca255338adfa4d48449f69242Eb8F");
 
 | Name | Value |
 | --- | --- |
-| `EIP712_DOMAIN_NAME` | `"OjaPredictRouter"` |
+| `EIP712_DOMAIN_NAME` | `"OnAirRouter"` |
 | `EIP712_DOMAIN_VERSION` | `"1"` |
 | `BUY_ORDER_TYPES` | The `BuyOrder` field list shown above. |
 | `SELL_ORDER_TYPES` | The `SellOrder` field list: the same, with `sharesIn` and `minCollateralOut` in the fourth and fifth places. |

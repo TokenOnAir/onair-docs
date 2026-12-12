@@ -20,7 +20,7 @@ const ENTRIES = [
     href: '/docs/developers/math',
     icon: Package,
     title: 'SDK reference',
-    body: 'Every export of @ojapredict/sdk: quote math, deposit networks, EIP-712 orders, builder links and the client class.',
+    body: 'Every export of @tokenonair/sdk: quote math, deposit networks, EIP-712 orders, builder links and the client class.',
     cta: 'Browse the reference',
   },
 ] as const;

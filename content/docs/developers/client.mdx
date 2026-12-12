@@ -1,18 +1,18 @@
 ---
-title: OjaPredictClient
+title: OnAirClient
 description: A client bound to one builder that quotes trades, encodes transactions and creates slips.
 ---
 
-`OjaPredictClient` holds a builder's slug, custom fee, chain and contract addresses, and applies them to everything it produces. It makes no network calls. Its `encode` methods return a `to` address and calldata that you send with your own wallet library.
+`OnAirClient` holds a builder's slug, custom fee, chain and contract addresses, and applies them to everything it produces. It makes no network calls. Its `encode` methods return a `to` address and calldata that you send with your own wallet library.
 
 ```ts
-import { OjaPredictClient } from "@ojapredict/sdk";
+import { OnAirClient } from "@tokenonair/sdk";
 ```
 
 ## Constructor
 
 ```ts
-new OjaPredictClient(config: OjaPredictClientConfig)
+new OnAirClient(config: OnAirClientConfig)
 ```
 
 ### Parameters
@@ -51,7 +51,7 @@ The constructor does not check the slug against the slug rule. Use [`isValidBuil
 ### Example
 
 ```ts
-const client = new OjaPredictClient({
+const client = new OnAirClient({
   builderSlug: "Yaba-Dev",
   customFeeBps: 100,
   chainId: 84532,
@@ -336,7 +336,7 @@ encodeRegisterBuilderTx(params: {
 | --- | --- | --- | --- |
 | `payoutAddress` | address | | The wallet that will receive fees. |
 | `customFeeBps` | `number` | The client's fee | Clamped to 0 to 150. |
-| `metadataURI` | `string` | `ipfs://ojapredict/builders/<slug>.json` | A link to the builder's profile. |
+| `metadataURI` | `string` | `ipfs://tokenonair/builders/<slug>.json` | A link to the builder's profile. |
 
 `to` is `contracts.builderRegistry`. Nothing is uploaded to the default `metadataURI` for you. Pass your own link if you have a profile to point to.
 
@@ -399,7 +399,7 @@ The snippet is starter code to copy. It refers to variables such as `MARKET_ADDR
 ```ts
 const snippet = client.generateSdkSnippet();
 snippet.split("\n")[0];
-// 'import { OjaPredictClient } from "@ojapredict/sdk";'
+// 'import { OnAirClient } from "@tokenonair/sdk";'
 ```
 
 ## generateTelegramSnippet

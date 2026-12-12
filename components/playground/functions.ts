@@ -1,5 +1,5 @@
 import {
-  OjaPredictClient,
+  OnAirClient,
   buildBuyOrderTypedData,
   buildSellOrderTypedData,
   calculateCryptoRailFee,
@@ -236,7 +236,7 @@ export const FUNCTIONS: PlaygroundFunction[] = [
         collateralIn: usdt(v, 'collateralIn', 'Amount to spend'),
         ...feeArgs(v),
       }),
-    code: (v) => `import { quoteBuy } from "@ojapredict/sdk";
+    code: (v) => `import { quoteBuy } from "@tokenonair/sdk";
 
 // Amounts are USDT in 6-decimal base units: 1 USDT = 1_000_000n.
 const quote = quoteBuy({
@@ -269,7 +269,7 @@ console.log(quote.sharesOut, quote.fees.totalFee, quote.yesPriceAfterE6);`,
         sharesIn: usdt(v, 'sharesIn', 'Shares to sell'),
         ...feeArgs(v),
       }),
-    code: (v) => `import { quoteSell } from "@ojapredict/sdk";
+    code: (v) => `import { quoteSell } from "@tokenonair/sdk";
 
 const quote = quoteSell({
   yesReserve: ${tryBig(() => usdt(v, 'yesReserve', ''))},
@@ -294,7 +294,7 @@ console.log(quote.netCollateralOut, quote.fees.totalFee);`,
         usdt(v, 'noReserve', 'No reserve'),
         BigInt(integer(v, 'spreadBps', 'Spread', 0, 100_000)),
       ),
-    code: (v) => `import { getQuotedPrices } from "@ojapredict/sdk";
+    code: (v) => `import { getQuotedPrices } from "@tokenonair/sdk";
 
 // Prices are scaled by 1e6: 505_000n means 50.5 cents.
 const prices = getQuotedPrices(${tryBig(() => usdt(v, 'yesReserve', ''))}, ${tryBig(() => usdt(v, 'noReserve', ''))}, ${int(v.spreadBps)}n);
@@ -312,7 +312,7 @@ console.log(prices.yesAskE6, prices.yesBidE6, prices.spreadCents);`,
       const a = feeArgs(v);
       return computeFeeSplit(usdt(v, 'grossAmount', 'Trade size'), a.customFeeBps, a.hasActiveBuilder, a.spreadBps);
     },
-    code: (v) => `import { computeFeeSplit } from "@ojapredict/sdk";
+    code: (v) => `import { computeFeeSplit } from "@tokenonair/sdk";
 
 const split = computeFeeSplit(
   ${tryBig(() => usdt(v, 'grossAmount', ''))}, // gross trade amount
@@ -348,7 +348,7 @@ console.log(split.totalFee, split.builderAmount, split.treasuryAmount);`,
         oracleResolutionsPerMonth: integer(v, 'oracleResolutionsPerMonth', 'Resolutions', 0, 100_000),
         ngnPerUsd: decimal(v, 'ngnPerUsd', 'Naira per dollar', 1, 1e7),
       }),
-    code: (v) => `import { simulateMonthlyBuilderEarnings } from "@ojapredict/sdk";
+    code: (v) => `import { simulateMonthlyBuilderEarnings } from "@tokenonair/sdk";
 
 const estimate = simulateMonthlyBuilderEarnings({
   monthlyVolumeUsd: ${num(v.monthlyVolumeUsd)},
@@ -401,7 +401,7 @@ console.log(estimate.totalMonthlyUsd, estimate.totalMonthlyNgn);`,
     code: (v) => {
       const direction = v.direction === 'withdraw' ? 'withdraw' : 'deposit';
       const min = direction === 'deposit' ? 'minDepositUsd' : 'minWithdrawUsd';
-      return `import { calculateCryptoRailFee, listCryptoDepositRails } from "@ojapredict/sdk";
+      return `import { calculateCryptoRailFee, listCryptoDepositRails } from "@tokenonair/sdk";
 
 const rail = ${str(v.rail)};
 const amountUsd = ${num(v.amountUsd)};
@@ -426,7 +426,7 @@ console.log({
     docHref: '/docs/developers/ramp#listcryptodepositrails',
     fields: [],
     run: () => listCryptoDepositRails(),
-    code: () => `import { listCryptoDepositRails } from "@ojapredict/sdk";
+    code: () => `import { listCryptoDepositRails } from "@tokenonair/sdk";
 
 for (const rail of listCryptoDepositRails()) {
   console.log(rail.rail, rail.minDepositUsd, rail.estimatedFeeUsd);
@@ -440,7 +440,7 @@ for (const rail of listCryptoDepositRails()) {
     docHref: '/docs/developers/ramp#getcryptodepositinstruction',
     fields: [RAIL_FIELD, { name: 'walletAddress', label: 'Wallet address', type: 'text', defaultValue: TRADER_DEFAULT, wide: true }],
     run: (v) => getCryptoDepositInstruction(v.rail as CryptoDepositRail, address(v, 'walletAddress', 'Wallet address')),
-    code: (v) => `import { getCryptoDepositInstruction } from "@ojapredict/sdk";
+    code: (v) => `import { getCryptoDepositInstruction } from "@tokenonair/sdk";
 
 const instruction = getCryptoDepositInstruction(${str(v.rail)}, ${str((v.walletAddress ?? '').trim())});
 
@@ -467,7 +467,7 @@ console.log(instruction.networkName, instruction.minDepositUsd, instruction.warn
       const result = normalizeEvmAddress(v.input ?? '');
       return { result, valid: result !== null };
     },
-    code: (v) => `import { normalizeEvmAddress } from "@ojapredict/sdk";
+    code: (v) => `import { normalizeEvmAddress } from "@tokenonair/sdk";
 
 const result = normalizeEvmAddress(${str(v.input ?? '')});
 
@@ -519,7 +519,7 @@ console.log({ result, valid: result !== null });`,
         decodedSlip: decodeSlipCode(slipCode),
       };
     },
-    code: (v) => `import { decodeSlipCode, encodeBuilderId, encodeSlipCode } from "@ojapredict/sdk";
+    code: (v) => `import { decodeSlipCode, encodeBuilderId, encodeSlipCode } from "@tokenonair/sdk";
 
 const origin = ${str((v.origin ?? '').trim().replace(/\/$/, ''))};
 const builderSlug = ${str((v.builderSlug ?? '').trim().toLowerCase())};
@@ -558,7 +558,7 @@ console.log({
       const slip = decodeSlipCode(v.code ?? '');
       return { slip, valid: slip !== null };
     },
-    code: (v) => `import { decodeSlipCode } from "@ojapredict/sdk";
+    code: (v) => `import { decodeSlipCode } from "@tokenonair/sdk";
 
 const slip = decodeSlipCode(${str(v.code ?? '')});
 
@@ -578,7 +578,7 @@ console.log({ slip, valid: slip !== null });`,
       const result = sanitizeDisplayText(v.input ?? '', integer(v, 'maxLength', 'Maximum length', 1, 10_000));
       return { result, length: result.length };
     },
-    code: (v) => `import { sanitizeDisplayText } from "@ojapredict/sdk";
+    code: (v) => `import { sanitizeDisplayText } from "@tokenonair/sdk";
 
 const result = sanitizeDisplayText(${str(v.input ?? '')}, ${int(v.maxLength)});
 
@@ -613,7 +613,7 @@ console.log({ result, length: result.length });`,
           deadline: bigUint(v, 'deadline', 'Deadline'),
         },
       }),
-    code: (v) => `import { buildBuyOrderTypedData, encodeBuilderId } from "@ojapredict/sdk";
+    code: (v) => `import { buildBuyOrderTypedData, encodeBuilderId } from "@tokenonair/sdk";
 
 const typedData = buildBuyOrderTypedData({
   chainId: ${int(v.chainId)},
@@ -662,7 +662,7 @@ const typedData = buildBuyOrderTypedData({
           deadline: bigUint(v, 'deadline', 'Deadline'),
         },
       }),
-    code: (v) => `import { buildSellOrderTypedData, encodeBuilderId } from "@ojapredict/sdk";
+    code: (v) => `import { buildSellOrderTypedData, encodeBuilderId } from "@tokenonair/sdk";
 
 const typedData = buildSellOrderTypedData({
   chainId: ${int(v.chainId)},
@@ -683,7 +683,7 @@ const typedData = buildSellOrderTypedData({
   {
     id: 'encode-buy-tx',
     group: 'Signed orders',
-    name: 'OjaPredictClient.encodeBuyTx',
+    name: 'OnAirClient.encodeBuyTx',
     summary: 'Quotes a buy with the client, then encodes the router call with 1% slippage protection. Nothing is sent.',
     docHref: '/docs/developers/client#encodebuytx',
     fields: [
@@ -696,7 +696,7 @@ const typedData = buildSellOrderTypedData({
       { name: 'collateralIn', label: 'Amount to spend (USDT)', type: 'amount', defaultValue: '5' },
     ],
     run: (v) => {
-      const client = new OjaPredictClient({
+      const client = new OnAirClient({
         builderSlug: slug(v),
         customFeeBps: integer(v, 'customFeeBps', 'Builder extra fee', 0, 100_000),
         contracts: { predictionRouter: address(v, 'routerAddress', 'Router address') },
@@ -713,9 +713,9 @@ const typedData = buildSellOrderTypedData({
       const tx = client.encodeBuyTx({ market: address(v, 'market', 'Market address'), isYes, collateralIn, minSharesOut });
       return { builderId: client.builderId, customFeeBps: client.customFeeBps, sharesOut: quote.sharesOut, minSharesOut, tx };
     },
-    code: (v) => `import { OjaPredictClient } from "@ojapredict/sdk";
+    code: (v) => `import { OnAirClient } from "@tokenonair/sdk";
 
-const client = new OjaPredictClient({
+const client = new OnAirClient({
   builderSlug: ${str((v.builderSlug ?? '').trim().toLowerCase())},
   customFeeBps: ${int(v.customFeeBps)},
   contracts: { predictionRouter: ${str((v.routerAddress ?? '').trim())} },

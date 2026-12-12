@@ -9,7 +9,7 @@ Author: RSA
 | Section | Path | For |
 | --- | --- | --- |
 | User guide | `/docs/guide` | People using the app. Plain language, step lists, screenshots. |
-| Developers | `/docs/developers` | For outside developers: overview, install, quick start, embed widget and builder links, and the SDK reference for `@ojapredict/sdk`. |
+| Developers | `/docs/developers` | For outside developers: overview, install, quick start, embed widget and builder links, and the SDK reference for `@tokenonair/sdk`. |
 | Playground | `/playground` | Run SDK functions in the browser and copy the matching code. |
 
 The site is built with [Fumadocs](https://fumadocs.dev) on Next.js (App Router), TypeScript and Tailwind CSS 4. Content is MDX under `content/docs`. Search is the built-in Orama index, served from `/api/search`.

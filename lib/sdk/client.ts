@@ -19,7 +19,7 @@ import type {
   QuoteSellResult,
 } from "./types";
 
-export interface OjaPredictClientConfig {
+export interface OnAirClientConfig {
   builderSlug: string;
   customFeeBps?: number;
   chainId?: number;
@@ -28,14 +28,14 @@ export interface OjaPredictClientConfig {
 
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000" as const;
 
-export class OjaPredictClient {
+export class OnAirClient {
   public readonly builderSlug: string;
   public readonly builderId: `0x${string}`;
   public readonly customFeeBps: number;
   public readonly chainId: number;
   public readonly contracts: ContractAddresses;
 
-  constructor(config: OjaPredictClientConfig) {
+  constructor(config: OnAirClientConfig) {
     this.builderSlug = config.builderSlug.trim().toLowerCase();
     this.builderId = encodeBuilderId(this.builderSlug);
     this.customFeeBps = Math.max(0, Math.min(150, config.customFeeBps ?? 75));
@@ -224,7 +224,7 @@ export class OjaPredictClient {
           this.builderId,
           params.payoutAddress,
           fee,
-          params.metadataURI ?? `ipfs://ojapredict/builders/${this.builderSlug}.json`,
+          params.metadataURI ?? `ipfs://tokenonair/builders/${this.builderSlug}.json`,
         ],
       }),
     };
@@ -249,9 +249,9 @@ export class OjaPredictClient {
   }
 
   generateSdkSnippet(): string {
-    return `import { OjaPredictClient } from "@ojapredict/sdk";
+    return `import { OnAirClient } from "@tokenonair/sdk";
 
-const client = new OjaPredictClient({
+const client = new OnAirClient({
   builderSlug: "${this.builderSlug}",
   customFeeBps: ${this.customFeeBps}, // earns ${(0.81 + this.customFeeBps / 100).toFixed(2)}% USDT on every trade
   chainId: 8453, // Base Mainnet (USDT0)
@@ -269,7 +269,7 @@ const tx = client.encodeBuyTx({
   }
 
   generateTelegramSnippet(): string {
-    return `// Telegram Mini App / Bot Handler (Grammy / Telegraf + OjaPredict SDK)
+    return `// Telegram Mini App / Bot Handler (Grammy / Telegraf + OnAir SDK)
 bot.command("bet", async (ctx) => {
   const slip = client.createShareableSlip({
     marketId: "epl-arsenal-chelsea",

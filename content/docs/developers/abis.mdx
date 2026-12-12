@@ -12,7 +12,7 @@ import {
   FEE_DISTRIBUTOR_ABI,
   OJA_MARKET_ABI,
   MARKET_FACTORY_ABI,
-} from "@ojapredict/sdk";
+} from "@tokenonair/sdk";
 ```
 
 ## PREDICTION_ROUTER_ABI
@@ -76,7 +76,7 @@ To price a trade on chain, call the market's own `quoteBuy`.
 ```ts
 import { createPublicClient, http } from "viem";
 import { baseSepolia } from "viem/chains";
-import { FEE_DISTRIBUTOR_ABI, encodeBuilderId } from "@ojapredict/sdk";
+import { FEE_DISTRIBUTOR_ABI, encodeBuilderId } from "@tokenonair/sdk";
 
 const publicClient = createPublicClient({ chain: baseSepolia, transport: http() });
 
@@ -94,7 +94,7 @@ const fees = await publicClient.readContract({
 
 ```ts
 import { encodeFunctionData } from "viem";
-import { PREDICTION_ROUTER_ABI } from "@ojapredict/sdk";
+import { PREDICTION_ROUTER_ABI } from "@tokenonair/sdk";
 
 const data = encodeFunctionData({
   abi: PREDICTION_ROUTER_ABI,

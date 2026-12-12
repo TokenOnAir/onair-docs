@@ -5,7 +5,7 @@ import { Playground } from '@/components/playground/playground';
 export const metadata: Metadata = {
   title: 'SDK playground',
   description:
-    'Run @ojapredict/sdk functions in your browser: quote math, network fees, address checks, EIP-712 order payloads and builder links.',
+    'Run @tokenonair/sdk functions in your browser: quote math, network fees, address checks, EIP-712 order payloads and builder links.',
 };
 
 export default function PlaygroundPage() {

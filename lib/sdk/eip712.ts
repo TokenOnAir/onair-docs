@@ -1,4 +1,4 @@
-export const EIP712_DOMAIN_NAME = "OjaPredictRouter" as const;
+export const EIP712_DOMAIN_NAME = "OnAirRouter" as const;
 export const EIP712_DOMAIN_VERSION = "1" as const;
 
 export const BUY_ORDER_TYPES = {

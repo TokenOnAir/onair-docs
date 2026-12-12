@@ -10,7 +10,7 @@ This page walks through the most common tasks. Every output shown was produced b
 A market has a Yes reserve and a No reserve. Give the SDK both, then ask what a given amount buys.
 
 ```ts
-import { quoteBuy } from "@ojapredict/sdk";
+import { quoteBuy } from "@tokenonair/sdk";
 
 const quote = quoteBuy({
   yesReserve: 1_000_000_000n,
@@ -29,7 +29,7 @@ Each share pays $1 if Yes wins. So $50 buys a possible payout of $95.90.
 ## Price a sell
 
 ```ts
-import { quoteSell } from "@ojapredict/sdk";
+import { quoteSell } from "@tokenonair/sdk";
 
 const quote = quoteSell({
   yesReserve: 1_000_000_000n,
@@ -45,7 +45,7 @@ quote.fees.totalFee;    // 356_400n    -> $0.36
 ## Show the current price
 
 ```ts
-import { getQuotedPrices } from "@ojapredict/sdk";
+import { getQuotedPrices } from "@tokenonair/sdk";
 
 const prices = getQuotedPrices(16_380_000_000n, 25_620_000_000n, 100n);
 
@@ -56,12 +56,12 @@ prices.yesBidE6; // 600_000n -> what a seller gets
 
 ## Work as a builder
 
-`OjaPredictClient` remembers your slug and custom fee, and adds them to every quote and transaction.
+`OnAirClient` remembers your slug and custom fee, and adds them to every quote and transaction.
 
 ```ts
-import { OjaPredictClient } from "@ojapredict/sdk";
+import { OnAirClient } from "@tokenonair/sdk";
 
-const client = new OjaPredictClient({
+const client = new OnAirClient({
   builderSlug: "yaba-dev",
   customFeeBps: 100, // your extra 1%
   chainId: 84532,    // Base Sepolia
@@ -113,7 +113,7 @@ const link = `https://tokenonair.com/slip/${code}`;
 ## Check a deposit fee
 
 ```ts
-import { calculateCryptoRailFee } from "@ojapredict/sdk";
+import { calculateCryptoRailFee } from "@tokenonair/sdk";
 
 calculateCryptoRailFee("bep20", 100);  // 0.05
 calculateCryptoRailFee("trc20", 100);  // 1.5
@@ -123,5 +123,5 @@ calculateCryptoRailFee("trc20", 250);  // 0, deposits of $250 or more are free o
 ## Next
 
 - [Market math](/docs/developers/math) for every pricing function.
-- [OjaPredictClient](/docs/developers/client) for every client method.
+- [OnAirClient](/docs/developers/client) for every client method.
 - The [playground](/playground) to change the inputs and see the result.
