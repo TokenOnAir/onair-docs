@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/* OnAir brand: indigo for navigation and primary actions, green for "yes". */
+@theme {
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-onair-yes: #19c964;
+  --color-onair-night: #0b1020;
+
+  --color-fd-background: #fbfbfd;
+  --color-fd-foreground: #0f1218;
+  --color-fd-muted: #f1f3f7;
+  --color-fd-muted-foreground: #5d6573;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #0f1218;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #0f1218;
+  --color-fd-border: #e4e7ec;
+  --color-fd-primary: #233096;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #f1f3f7;
+  --color-fd-secondary-foreground: #0f1218;
+  --color-fd-accent: #ebeefe;
+  --color-fd-accent-foreground: #1b257a;
+  --color-fd-ring: #233096;
+}
+
+.dark {
+  --color-fd-background: #0b1020;
+  --color-fd-foreground: #f1f5fb;
+  --color-fd-muted: #131a2e;
+  --color-fd-muted-foreground: #9aa6ba;
+  --color-fd-popover: #121a2e;
+  --color-fd-popover-foreground: #f1f5fb;
+  --color-fd-card: #121a2e;
+  --color-fd-card-foreground: #f1f5fb;
+  --color-fd-border: #232e45;
+  --color-fd-primary: #4f6bff;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #172036;
+  --color-fd-secondary-foreground: #f1f5fb;
+  --color-fd-accent: rgba(79, 107, 255, 0.16);
+  --color-fd-accent-foreground: #c7d0ff;
+  --color-fd-ring: #4f6bff;
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: #131a2e;
+  --color-fd-secondary: #172036;
+  --color-fd-muted-foreground: #9aa6ba;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+body {
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

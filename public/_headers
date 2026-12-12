@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/docs/guide/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/docs/developers/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/api/search
+  Content-Type: application/json; charset=utf-8

@@ -1,0 +1,29 @@
+{
+  "title": "User guide",
+  "description": "How to use the OnAir app",
+  "root": true,
+  "pages": [
+    "index",
+    "---Start here---",
+    "getting-started",
+    "how-prices-work",
+    "---Install the app---",
+    "install-android",
+    "install-iphone",
+    "---Money---",
+    "adding-money",
+    "withdrawing",
+    "---Trading---",
+    "buying-and-selling",
+    "portfolio",
+    "---Rewards---",
+    "inviting-friends",
+    "liquidity-rewards",
+    "points",
+    "sharing-a-win",
+    "---More---",
+    "settings",
+    "safety",
+    "faq"
+  ]
+}

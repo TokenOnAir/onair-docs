@@ -1,0 +1,47 @@
+---
+title: Install
+description: Requirements, how to import the SDK, the units it uses and how it reports errors.
+---
+
+## Get the package
+
+<Callout title="Not on npm yet">
+`@ojapredict/sdk` has not been published to the public npm registry yet. Until it is, you can run every function in the [playground](/playground) and copy the matching code.
+</Callout>
+
+Once you have the package, it has one dependency, `viem` version 2.
+
+## Requirements
+
+- An ESM project. The package ships ES modules and TypeScript types.
+- A runtime with `bigint`, `TextEncoder`, `btoa` and `atob`. Current browsers and Node 18 or newer have all four.
+
+## Import
+
+Everything is exported from the package root.
+
+```ts
+import { quoteBuy, OjaPredictClient } from "@ojapredict/sdk";
+```
+
+## Units
+
+Read this before you call anything.
+
+| Quantity | Type | Unit |
+| --- | --- | --- |
+| USDT amounts in the math and client functions | `bigint` | Millionths of a USDT. `5_000_000n` is $5. |
+| Share amounts | `bigint` | Millionths of a share. |
+| Prices ending in `E6` | `bigint` | Millionths of a dollar. `610_000n` is 61 cents, or a 61% chance. |
+| Values ending in `Bps` | `bigint` or `number` | Basis points. 100 is 1%. |
+| Amounts ending in `Usd` or `Usdt` in the deposit rail and slip functions | `number` | Whole dollars. |
+
+`USDT_SCALE` is `1_000_000n`. Multiply by it to go from dollars to units.
+
+## Errors
+
+The math functions throw a plain `Error` with a short message when an input is out of range. The decoders, `decodeSlipCode` and `normalizeEvmAddress`, return `null` instead of throwing, because their input comes from users and links. Each reference page lists the exact messages.
+
+## Next
+
+Go to the [quick start](/docs/developers/quick-start).

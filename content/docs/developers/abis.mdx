@@ -1,0 +1,104 @@
+---
+title: ABIs
+description: The contract ABI fragments exported by the SDK, for use with viem.
+---
+
+The SDK exports five ABI arrays. Each is a subset of its contract: the functions a front end or relayer needs, not the whole interface. They are declared `as const`, so viem infers argument and return types from them.
+
+```ts
+import {
+  PREDICTION_ROUTER_ABI,
+  BUILDER_REGISTRY_ABI,
+  FEE_DISTRIBUTOR_ABI,
+  OJA_MARKET_ABI,
+  MARKET_FACTORY_ABI,
+} from "@ojapredict/sdk";
+```
+
+## PREDICTION_ROUTER_ABI
+
+| Function | Kind | Arguments | Returns |
+| --- | --- | --- | --- |
+| `nonces` | view | `trader` | `uint256` |
+| `domainSeparator` | view | none | `bytes32` |
+| `cancelNonce` | write | none | `newNonce` |
+| `buyOutcome` | write | `market`, `isYes`, `collateralIn`, `minSharesOut`, `builderId` | `sharesOut` |
+| `sellOutcome` | write | `market`, `isYes`, `sharesIn`, `minCollateralOut`, `builderId` | `netCollateralOut` |
+| `buyOutcomeWithSig` | write | `order`, `relayerFee`, `feeRecipient`, `signature` | `sharesOut` |
+| `buyOutcomeWithPermitAndSig` | write | `order`, `relayerFee`, `feeRecipient`, `permitData`, `signature` | `sharesOut` |
+| `batchBuyWithSig` | write | `orders`, `relayerFees`, `feeRecipient`, `signatures` | `sharesOutList` |
+| `sellOutcomeWithSig` | write | `order`, `relayerFee`, `feeRecipient`, `signature` | `netToTrader` |
+
+`order` is a [`BuyOrderMessage`](/docs/developers/types#buyordermessage) or [`SellOrderMessage`](/docs/developers/types#sellordermessage). `permitData` is a [`PermitDataMessage`](/docs/developers/types#permitdatamessage).
+
+The client has encoders for `buyOutcome`, `sellOutcome`, `buyOutcomeWithSig` and `sellOutcomeWithSig`. For the permit and batch variants, encode the call yourself with this ABI.
+
+## BUILDER_REGISTRY_ABI
+
+| Function | Kind | Arguments | Returns |
+| --- | --- | --- | --- |
+| `registerBuilder` | write | `builderId`, `payout`, `customFeeBps`, `metadataURI` | nothing |
+| `getBuilder` | view | `builderId` | A tuple: `owner`, `payout`, `customFeeBps`, `active`, `registeredAt`, `metadataURI` |
+
+## FEE_DISTRIBUTOR_ABI
+
+| Function | Kind | Arguments | Returns |
+| --- | --- | --- | --- |
+| `claimable` | view | `account` | `uint256` |
+| `totalVolumeByBuilder` | view | `builderId` | `uint256` |
+| `totalFeesByBuilder` | view | `builderId` | `uint256` |
+| `claim` | write | none | `amount` |
+
+## OJA_MARKET_ABI
+
+| Function | Kind | Arguments | Returns |
+| --- | --- | --- | --- |
+| `spreadBps` | view | none | `uint16` |
+| `getPrices` | view | none | `yesPriceE6`, `noPriceE6` |
+| `getQuotePrices` | view | none | `yesMidE6`, `yesAskE6`, `yesBidE6`, `noMidE6`, `noAskE6`, `noBidE6` |
+| `quoteBuy` | view | `isYes`, `collateralIn`, `builderId` | `sharesOut`, `totalFee`, `builderFee`, `customFee`, `lpSpread` |
+| `redeem` | write | none | `payout` |
+
+To price a trade on chain, call the market's own `quoteBuy`.
+
+## MARKET_FACTORY_ABI
+
+| Function | Kind | Arguments | Returns |
+| --- | --- | --- | --- |
+| `defaultSpreadBps` | view | none | `uint16` |
+| `createMarket` | write | `question`, `category`, `closeTime`, `seedLiquidity` | `marketAddress` |
+| `createMarketWithPricing` | write | `question`, `category`, `closeTime`, `seedLiquidity`, `initialYesBps`, `spreadBps_` | `marketAddress` |
+| `setMarketSpread` | write | `market`, `spreadBps_` | nothing |
+| `getMarkets` | view | none | `address[]` |
+
+## Example: read with viem
+
+```ts
+import { createPublicClient, http } from "viem";
+import { baseSepolia } from "viem/chains";
+import { FEE_DISTRIBUTOR_ABI, encodeBuilderId } from "@ojapredict/sdk";
+
+const publicClient = createPublicClient({ chain: baseSepolia, transport: http() });
+
+const fees = await publicClient.readContract({
+  address: FEE_DISTRIBUTOR_ADDRESS,
+  abi: FEE_DISTRIBUTOR_ABI,
+  functionName: "totalFeesByBuilder",
+  args: [encodeBuilderId("lagos-footy-bot")],
+});
+```
+
+`FEE_DISTRIBUTOR_ADDRESS` is the fee distributor's address on the network you are building on.
+
+## Example: encode a call the client does not cover
+
+```ts
+import { encodeFunctionData } from "viem";
+import { PREDICTION_ROUTER_ABI } from "@ojapredict/sdk";
+
+const data = encodeFunctionData({
+  abi: PREDICTION_ROUTER_ABI,
+  functionName: "cancelNonce",
+  args: [],
+});
+```

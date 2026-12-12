@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="onair-icon-bg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1229" />
+      <stop offset="55%" stop-color="#192363" />
+      <stop offset="100%" stop-color="#233096" />
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#onair-icon-bg)" />
+  <rect x="1.75" y="1.75" width="28.5" height="28.5" rx="7.75" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1" />
+  <path d="M8.5 11.4a10.5 10.5 0 0 1 13.8 0" fill="none" stroke="#99a8ff" stroke-width="1.8" stroke-linecap="round" />
+  <path d="M11.4 14.3a6 6 0 0 1 7.6 0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+  <path d="M8.5 23.2L13.5 18.2L17.1 21L23.5 13.2" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="23.8" cy="12.9" r="2.6" fill="#19c964" stroke="#0d1229" stroke-width="1.2" />
+</svg>

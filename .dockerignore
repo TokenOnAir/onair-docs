@@ -1,0 +1,15 @@
+.git
+.gitignore
+.next
+.source
+node_modules
+out
+build
+coverage
+*.tsbuildinfo
+npm-debug.log*
+.env*
+.DS_Store
+Dockerfile
+.dockerignore
+README.md

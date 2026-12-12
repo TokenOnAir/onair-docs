@@ -1,0 +1,14 @@
+{
+  "package": "@ojapredict/sdk",
+  "version": "0.1.0",
+  "files": {
+    "abis.ts": "70bb23b272cc5955",
+    "builder.ts": "d56a8d9ce6081f14",
+    "client.ts": "5ef0ccb03f774f57",
+    "eip712.ts": "5706f89eccc901f2",
+    "index.ts": "ff532e277a660d69",
+    "math.ts": "59d108071108fa4e",
+    "ramp.ts": "a1d3914a27c18128",
+    "types.ts": "653fbd4f4ae1d830"
+  }
+}

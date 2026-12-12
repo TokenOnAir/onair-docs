@@ -1,0 +1,37 @@
+{
+  "name": "onair-docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Documentation site for OnAir (tokenonair.com): user guide, developer docs, SDK reference and SDK playground.",
+  "author": "RSA",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "types:check": "next typegen && tsc --noEmit",
+    "screenshots": "node scripts/screenshots.mjs",
+    "vendor:sdk": "node scripts/vendor-sdk.mjs"
+  },
+  "dependencies": {
+    "cn": "^0.5.2",
+    "fumadocs-core": "16.20.4",
+    "fumadocs-mdx": "16.1.1",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.20.4",
+    "lucide-react": "^1.90.0",
+    "next": "16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "1.49.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
+}

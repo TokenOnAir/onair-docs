@@ -1,0 +1,20 @@
+{
+  "title": "Developers",
+  "description": "Build on OnAir with the SDK",
+  "root": true,
+  "pages": [
+    "index",
+    "install",
+    "quick-start",
+    "embed-and-builder-links",
+    "[SDK playground](/playground)",
+    "---SDK reference---",
+    "math",
+    "ramp",
+    "builder",
+    "eip712",
+    "client",
+    "abis",
+    "types"
+  ]
+}

@@ -1,0 +1,127 @@
+---
+title: Quick start
+description: Price a trade, read the fees, and build a transaction with the SDK in a few lines.
+---
+
+This page walks through the most common tasks. Every output shown was produced by running the code against version 0.1.0.
+
+## Price a buy
+
+A market has a Yes reserve and a No reserve. Give the SDK both, then ask what a given amount buys.
+
+```ts
+import { quoteBuy } from "@ojapredict/sdk";
+
+const quote = quoteBuy({
+  yesReserve: 1_000_000_000n,
+  noReserve: 1_000_000_000n,
+  isYes: true,
+  collateralIn: 50_000_000n, // $50
+});
+
+quote.sharesOut;        // 95_902_020n  -> 95.90 Yes shares
+quote.fees.totalFee;    // 900_000n     -> $0.90
+quote.yesPriceAfterE6;  // 523_947n     -> Yes moves from 50.0 to 52.4 cents
+```
+
+Each share pays $1 if Yes wins. So $50 buys a possible payout of $95.90.
+
+## Price a sell
+
+```ts
+import { quoteSell } from "@ojapredict/sdk";
+
+const quote = quoteSell({
+  yesReserve: 1_000_000_000n,
+  noReserve: 1_000_000_000n,
+  isYes: true,
+  sharesIn: 40_000_000n, // 40 Yes shares
+});
+
+quote.netCollateralOut; // 19_443_619n -> $19.44 after fees
+quote.fees.totalFee;    // 356_400n    -> $0.36
+```
+
+## Show the current price
+
+```ts
+import { getQuotedPrices } from "@ojapredict/sdk";
+
+const prices = getQuotedPrices(16_380_000_000n, 25_620_000_000n, 100n);
+
+prices.yesMidE6; // 610_000n -> 61 cents
+prices.yesAskE6; // 620_000n -> what a buyer pays
+prices.yesBidE6; // 600_000n -> what a seller gets
+```
+
+## Work as a builder
+
+`OjaPredictClient` remembers your slug and custom fee, and adds them to every quote and transaction.
+
+```ts
+import { OjaPredictClient } from "@ojapredict/sdk";
+
+const client = new OjaPredictClient({
+  builderSlug: "yaba-dev",
+  customFeeBps: 100, // your extra 1%
+  chainId: 84532,    // Base Sepolia
+  contracts: {
+    predictionRouter: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  },
+});
+
+const quote = client.quoteBuy({
+  yesReserve: 1_000_000_000n,
+  noReserve: 1_000_000_000n,
+  isYes: true,
+  collateralIn: 5_000_000n, // $5
+});
+
+quote.sharesOut;          // 9_696_494n
+quote.fees.builderAmount; // 90_500n -> you earn about 9 cents
+
+const tx = client.encodeBuyTx({
+  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  isYes: true,
+  collateralIn: 5_000_000n,
+  minSharesOut: (quote.sharesOut * 99n) / 100n, // allow 1% slippage
+});
+
+tx.to;   // the router address
+tx.data; // calldata for buyOutcome, starts with 0xd607fcb7
+```
+
+Send `tx` with any wallet library. The addresses above are examples. Use the router and market addresses for the network you are building on.
+
+<Callout type="warn" title="Always set a slippage limit">
+Never pass `minSharesOut: 0n`. With no limit, another trade can move the price just before yours and you receive far fewer shares.
+</Callout>
+
+## Share a pick
+
+```ts
+const code = client.createShareableSlip({
+  marketId: "epl-arsenal-chelsea",
+  side: "YES",
+  amountUsdt: 5,
+});
+// "PRED-eyJtIjoiZXBsLWFyc2VuYWwtY2hlbHNlYSIsInMiOiJZIiwiYSI6NSwiYiI6InlhYmEtZGV2In0"
+
+const link = `https://tokenonair.com/slip/${code}`;
+```
+
+## Check a deposit fee
+
+```ts
+import { calculateCryptoRailFee } from "@ojapredict/sdk";
+
+calculateCryptoRailFee("bep20", 100);  // 0.05
+calculateCryptoRailFee("trc20", 100);  // 1.5
+calculateCryptoRailFee("trc20", 250);  // 0, deposits of $250 or more are free on TRON
+```
+
+## Next
+
+- [Market math](/docs/developers/math) for every pricing function.
+- [OjaPredictClient](/docs/developers/client) for every client method.
+- The [playground](/playground) to change the inputs and see the result.

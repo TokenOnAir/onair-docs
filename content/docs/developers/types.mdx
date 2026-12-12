@@ -1,0 +1,268 @@
+---
+title: Types and constants
+description: Every type and constant exported by the SDK.
+---
+
+## Constants
+
+All fee constants are `bigint` values in basis points, where `10_000n` is 100%.
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `BPS` | `10_000n` | The basis-point denominator. |
+| `USDT_SCALE` | `1_000_000n` | Units in one USDT, one share, or one dollar of price. |
+| `PROTOCOL_FEE_BPS` | `130n` | Protocol fee, 1.30%. |
+| `BUILDER_FEE_BPS` | `81n` | Builder's part of the protocol fee. |
+| `CREATOR_FEE_BPS` | `22n` | Creator's part. |
+| `ORACLE_FEE_BPS` | `9n` | Oracle's part. |
+| `MIN_SPREAD_BPS` | `50n` | Smallest allowed spread. |
+| `DEFAULT_SPREAD_BPS` | `50n` | Spread used when none is given. |
+| `MAX_SPREAD_BPS` | `500n` | Largest allowed spread. |
+| `BASE_FEE_BPS` | `180n` | Protocol fee plus the default spread, 1.80%. |
+| `MAX_CUSTOM_FEE_BPS` | `150n` | Largest builder custom fee. |
+| `BUILDER_SHARE_BPS` | `4500n` | Approximate builder share of the default fee. |
+| `CREATOR_SHARE_BPS` | `1500n` | Approximate creator share. |
+| `LP_SHARE_BPS` | `2500n` | Approximate liquidity share. |
+| `ORACLE_SHARE_BPS` | `500n` | Approximate oracle share. |
+
+The four `SHARE_BPS` constants are a rounded summary of how the default 1.80% fee is shared. For exact amounts on a trade, use [`computeFeeSplit`](/docs/developers/math#computefeesplit).
+
+Other constants are documented with the functions that use them: [`BUILDER_SLUG_PATTERN`](/docs/developers/builder#builder_slug_pattern), the [EIP-712 constants](/docs/developers/eip712#constants) and the [ABIs](/docs/developers/abis).
+
+## OutcomeSide
+
+```ts
+type OutcomeSide = "YES" | "NO";
+```
+
+## MarketOutcome
+
+```ts
+type MarketOutcome = "UNRESOLVED" | "YES" | "NO" | "INVALID";
+```
+
+## FeeBreakdown
+
+Returned by [`computeFeeSplit`](/docs/developers/math#computefeesplit) and inside every quote.
+
+```ts
+interface FeeBreakdown {
+  totalFee: bigint;
+  baseFee: bigint;
+  customFee: bigint;
+  lpSpread: bigint;
+  builderAmount: bigint;
+  creatorAmount: bigint;
+  lpAmount: bigint;
+  oracleAmount: bigint;
+  treasuryAmount: bigint;
+}
+```
+
+## QuoteBuyResult
+
+Returned by [`quoteBuy`](/docs/developers/math#quotebuy).
+
+```ts
+interface QuoteBuyResult {
+  sharesOut: bigint;
+  netCollateral: bigint;
+  newYesReserve: bigint;
+  newNoReserve: bigint;
+  yesPriceAfterE6: bigint;
+  noPriceAfterE6: bigint;
+  fees: FeeBreakdown;
+}
+```
+
+## QuoteSellResult
+
+Returned by [`quoteSell`](/docs/developers/math#quotesell).
+
+```ts
+interface QuoteSellResult {
+  netCollateralOut: bigint;
+  grossCollateralOut: bigint;
+  newYesReserve: bigint;
+  newNoReserve: bigint;
+  yesPriceAfterE6: bigint;
+  noPriceAfterE6: bigint;
+  fees: FeeBreakdown;
+}
+```
+
+## BuilderProfile
+
+Describes a registered builder. Use it in your own code to type a builder's profile.
+
+```ts
+interface BuilderProfile {
+  slug: string;
+  builderId: `0x${string}`;
+  payoutAddress: `0x${string}`;
+  customFeeBps: number;
+  active: boolean;
+  metadataURI: string;
+}
+```
+
+## BuilderEarningsInput
+
+Input to [`simulateMonthlyBuilderEarnings`](/docs/developers/math#simulatemonthlybuilderearnings).
+
+```ts
+interface BuilderEarningsInput {
+  monthlyVolumeUsd: number;
+  customFeeBps: number;
+  creatorMarketsVolumeUsd: number;
+  lpTvlUsd: number;
+  yieldApyPct: number;
+  oracleResolutionsPerMonth?: number;
+  ngnPerUsd?: number;
+}
+```
+
+## BuilderEarningsEstimate
+
+```ts
+interface BuilderEarningsEstimate {
+  frontendBaseShareUsd: number;
+  frontendCustomFeeUsd: number;
+  creatorRoyaltyUsd: number;
+  lpYieldUsd: number;
+  oracleBountyUsd: number;
+  totalMonthlyUsd: number;
+  totalMonthlyNgn: number;
+  effectiveTakeRatePct: number;
+}
+```
+
+## PredictionSlip
+
+The contents of a slip code. See [`encodeSlipCode`](/docs/developers/builder#encodeslipcode).
+
+```ts
+interface PredictionSlip {
+  marketId: string;
+  side: OutcomeSide;
+  amountUsdt: number;
+  builderSlug: string;
+  tipsterNote?: string;
+}
+```
+
+## CryptoDepositRail
+
+```ts
+type CryptoDepositRail = "bep20" | "base-usdt0" | "minipay" | "trc20";
+```
+
+## CryptoDepositInstruction
+
+Returned by the [deposit rail functions](/docs/developers/ramp).
+
+```ts
+interface CryptoDepositInstruction {
+  rail: CryptoDepositRail;
+  label: string;
+  networkName: string;
+  tokenStandard: string;
+  depositAddress: string;
+  estimatedFeeUsd: number;
+  minDepositUsd: number;
+  minWithdrawUsd: number;
+  maxDepositUsd: number;
+  feeWaiverAboveUsd: number | null;
+  recommended?: boolean;
+  badge?: string;
+  estimatedSeconds: number;
+  routingNote: string;
+  warning: string;
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `label`, `networkName`, `tokenStandard` | Display names. |
+| `depositAddress` | For display only. See the note on the [deposit rails](/docs/developers/ramp#getcryptodepositinstruction) page. |
+| `estimatedFeeUsd` | Standard network fee in dollars. |
+| `minDepositUsd`, `minWithdrawUsd`, `maxDepositUsd` | Limits in dollars. |
+| `feeWaiverAboveUsd` | Deposits at or above this amount are free. `null` when there is no waiver. |
+| `recommended`, `badge` | Display hints. |
+| `estimatedSeconds` | Typical arrival time. |
+| `routingNote`, `warning` | Display text written for the rail. |
+
+## ContractAddresses
+
+Used by [`OjaPredictClient`](/docs/developers/client).
+
+```ts
+interface ContractAddresses {
+  usdt: `0x${string}`;
+  yieldVault: `0x${string}`;
+  builderRegistry: `0x${string}`;
+  feeDistributor: `0x${string}`;
+  oracleResolver: `0x${string}`;
+  marketFactory: `0x${string}`;
+  predictionRouter: `0x${string}`;
+}
+```
+
+## OjaPredictClientConfig
+
+```ts
+interface OjaPredictClientConfig {
+  builderSlug: string;
+  customFeeBps?: number;
+  chainId?: number;
+  contracts?: Partial<ContractAddresses>;
+}
+```
+
+## BuyOrderMessage
+
+The message signed for a gasless buy. See [`buildBuyOrderTypedData`](/docs/developers/eip712#buildbuyordertypeddata).
+
+```ts
+interface BuyOrderMessage {
+  trader: `0x${string}`;
+  market: `0x${string}`;
+  isYes: boolean;
+  collateralIn: bigint;
+  minSharesOut: bigint;
+  builderId: `0x${string}`;
+  maxRelayerFee: bigint;
+  nonce: bigint;
+  deadline: bigint;
+}
+```
+
+## SellOrderMessage
+
+```ts
+interface SellOrderMessage {
+  trader: `0x${string}`;
+  market: `0x${string}`;
+  isYes: boolean;
+  sharesIn: bigint;
+  minCollateralOut: bigint;
+  builderId: `0x${string}`;
+  maxRelayerFee: bigint;
+  nonce: bigint;
+  deadline: bigint;
+}
+```
+
+## PermitDataMessage
+
+An ERC-2612 permit, passed to the router's `buyOutcomeWithPermitAndSig`.
+
+```ts
+interface PermitDataMessage {
+  value: bigint;
+  deadline: bigint;
+  v: number;
+  r: `0x${string}`;
+  s: `0x${string}`;
+}
+```

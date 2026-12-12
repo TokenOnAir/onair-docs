@@ -1,0 +1,226 @@
+---
+title: Builder helpers
+description: Builder IDs, shareable slip codes, EVM address checks and safe display text.
+---
+
+```ts
+import {
+  encodeBuilderId,
+  isValidBuilderSlug,
+  BUILDER_SLUG_PATTERN,
+  encodeSlipCode,
+  decodeSlipCode,
+  normalizeEvmAddress,
+  sanitizeDisplayText,
+} from "@ojapredict/sdk";
+```
+
+## encodeBuilderId
+
+Turns a builder slug into the 32-byte ID the contracts use.
+
+```ts
+function encodeBuilderId(slug: string): `0x${string}`;
+```
+
+The slug is trimmed and lowercased, then hashed with keccak-256. The function does not check the slug against the slug rule. Call [`isValidBuilderSlug`](#isvalidbuilderslug) first if the slug comes from a user.
+
+### Errors
+
+| Message | Cause |
+| --- | --- |
+| `Builder slug cannot be empty` | The slug is empty after trimming. |
+
+### Example
+
+```ts
+encodeBuilderId("Lagos-Footy-Bot");
+// "0xc832f13e045fd07006c36ebed04564155bbd8a373ca0e540fada11263a85a5a6"
+
+encodeBuilderId("lagos-footy-bot");
+// the same value
+```
+
+## isValidBuilderSlug
+
+Checks a slug against the rule: 3 to 32 characters, lowercase letters, digits and hyphens, no hyphen at either end, no two hyphens in a row.
+
+```ts
+function isValidBuilderSlug(slug: string): boolean;
+```
+
+It does not trim or lowercase. Do that yourself first if you want to be lenient.
+
+### Example
+
+```ts
+isValidBuilderSlug("lagos-footy-bot"); // true
+isValidBuilderSlug("ab");              // false, too short
+isValidBuilderSlug("a--b");            // false, double hyphen
+isValidBuilderSlug("-abc");            // false, leading hyphen
+isValidBuilderSlug("Abc");             // false, uppercase
+```
+
+## BUILDER_SLUG_PATTERN
+
+The regular expression behind `isValidBuilderSlug`.
+
+```ts
+const BUILDER_SLUG_PATTERN: RegExp; // /^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$/
+```
+
+The pattern alone allows two hyphens in a row. `isValidBuilderSlug` adds that check, so prefer the function.
+
+## encodeSlipCode
+
+Packs a pick into a short code that fits in a link or a chat message.
+
+```ts
+function encodeSlipCode(slip: PredictionSlip): string;
+```
+
+### Parameters
+
+A [`PredictionSlip`](/docs/developers/types#predictionslip).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `marketId` | `string` | The market's ID. |
+| `side` | `"YES"` or `"NO"` | The pick. |
+| `amountUsdt` | `number` | Suggested amount in dollars. Rounded to two decimals. |
+| `builderSlug` | `string` | Who made the slip. Trimmed and lowercased. |
+| `tipsterNote` | `string`, optional | A short note. Cleaned with `sanitizeDisplayText`. |
+
+### Returns
+
+`PRED-` followed by base64url-encoded JSON.
+
+### Errors
+
+The function does not validate. It will encode a slip that `decodeSlipCode` later rejects, for example one with an invalid slug. Check your inputs, or decode the result to confirm it.
+
+### Example
+
+```ts
+encodeSlipCode({
+  marketId: "cbn-mpc-feb-2027",
+  side: "NO",
+  amountUsdt: 12.5,
+  builderSlug: "lagos-footy-bot",
+  tipsterNote: "CBN to hold",
+});
+// "PRED-eyJtIjoiY2JuLW1wYy1mZWItMjAyNyIsInMiOiJOIiwiYSI6MTIuNSwiYiI6ImxhZ29zLWZvb3R5LWJvdCIsIm4iOiJDQk4gdG8gaG9sZCJ9"
+```
+
+## decodeSlipCode
+
+Reads a slip code. Returns `null` for anything that is not a well-formed slip.
+
+```ts
+function decodeSlipCode(code: string): PredictionSlip | null;
+```
+
+Slip codes arrive from links and chat apps, so this function treats its input as hostile. It never throws.
+
+### Returns
+
+A `PredictionSlip`, or `null` when any of these is true:
+
+- The code does not start with `PRED-`, or is longer than 600 characters.
+- The body has characters outside the base64url alphabet, or is not JSON.
+- The market ID is not 3 to 64 lowercase letters, digits or hyphens.
+- The side is missing or unknown.
+- The amount is not a number, is zero or negative, or is above 10,000.
+- The builder slug fails `isValidBuilderSlug`.
+
+The note is cleaned and cut to 120 characters. The amount is rounded to two decimals.
+
+### Example
+
+```ts
+decodeSlipCode(
+  "PRED-eyJtIjoiY2JuLW1wYy1mZWItMjAyNyIsInMiOiJOIiwiYSI6MTIuNSwiYiI6ImxhZ29zLWZvb3R5LWJvdCIsIm4iOiJDQk4gdG8gaG9sZCJ9"
+);
+// {
+//   marketId: "cbn-mpc-feb-2027",
+//   side: "NO",
+//   amountUsdt: 12.5,
+//   builderSlug: "lagos-footy-bot",
+//   tipsterNote: "CBN to hold",
+// }
+
+decodeSlipCode("PRED-not-a-slip"); // null
+```
+
+[Try it in the playground](/playground#decode-slip).
+
+## normalizeEvmAddress
+
+Checks an EVM address and returns it in checksummed form.
+
+```ts
+function normalizeEvmAddress(input: string): `0x${string}` | null;
+```
+
+### Returns
+
+The EIP-55 checksummed address, or `null`.
+
+- Input is trimmed first.
+- An address in all lowercase or all uppercase is accepted and checksummed.
+- An address in mixed case must already have a correct checksum. This catches typing mistakes.
+- Anything else returns `null`. The function never throws.
+
+### Example
+
+```ts
+normalizeEvmAddress("0x70997970c51812dc3a010c7d01b50e0d17dc79c8");
+// "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+
+normalizeEvmAddress("0x70997970C51812dc3A010C7d01b50e0d17dc79c8");
+// null, mixed case with a wrong checksum
+
+normalizeEvmAddress("0x123");
+// null
+```
+
+[Try it in the playground](/playground#normalize-address).
+
+## sanitizeDisplayText
+
+Cleans text from an untrusted source before you show it.
+
+```ts
+function sanitizeDisplayText(input: string, maxLength?: number): string;
+```
+
+### Parameters
+
+| Name | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `input` | `string` | | The text. |
+| `maxLength` | `number` | `120` | Maximum length of the result. |
+
+### Returns
+
+The cleaned text. In order, the function:
+
+1. Normalises to Unicode NFC.
+2. Removes control characters, zero-width characters and direction overrides. Those can make text read differently from what it contains.
+3. Collapses runs of whitespace into one space.
+4. Trims both ends.
+5. Cuts to `maxLength`.
+
+It does not escape HTML. Render the result as text, not as markup.
+
+### Example
+
+```ts
+sanitizeDisplayText("  safe‮txt.exe\u0000  ");
+// "safetxt.exe"
+
+sanitizeDisplayText("a very long note that keeps going", 10);
+// "a very lon"
+```
+
+[Try it in the playground](/playground#sanitize-text).

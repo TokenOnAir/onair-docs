@@ -1,0 +1,127 @@
+---
+title: Embed widget and builder links
+description: Show OnAir markets on your own site and build links that carry your builder handle.
+---
+
+A builder is anyone who sends traders to OnAir: a website, a Telegram bot, a community. Builders are identified by a short handle called a slug.
+
+<Callout title="Preview status">
+OnAir is in preview. You can embed the widget and share links today. Builder fee payouts are not live yet.
+</Callout>
+
+## Builder slugs
+
+A slug is 3 to 32 characters: lowercase letters, digits and single hyphens. It cannot start or end with a hyphen. The SDK exports the rule as [`isValidBuilderSlug`](/docs/developers/builder#isvalidbuilderslug).
+
+| Slug | Valid |
+| --- | --- |
+| `lagos-footy-bot` | yes |
+| `ab` | no, too short |
+| `a--b` | no, double hyphen |
+| `-abc` | no, leading hyphen |
+| `Abc` | no, uppercase |
+
+On chain, a builder is identified by a 32-byte ID derived from the slug. [`encodeBuilderId`](/docs/developers/builder#encodebuilderid) computes it.
+
+## The embed widget
+
+The widget is a small page made to sit in an iframe. It lists the four open markets with the most trading. Each row has a Yes and a No button that opens the market on OnAir in a new tab.
+
+<Screenshot name="embed-desktop" device="widget" alt="The OnAir embed widget listing four markets, each with a Yes price button and a No price button" caption="The embed widget as it appears inside an iframe." />
+
+### Add it to a page
+
+```html
+<iframe
+  src="https://tokenonair.com/embed?builder=your-slug"
+  sandbox="allow-scripts allow-same-origin allow-popups"
+  referrerpolicy="strict-origin"
+  loading="lazy"
+  style="width:100%;height:520px;border:0"
+  title="OnAir markets"
+></iframe>
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `builder` | Your slug. The widget shows "Via @your-slug" in its header. An invalid slug is ignored. |
+
+The widget is the only OnAir page that can be shown in an iframe. Market pages and the rest of the app cannot be framed.
+
+To tie a specific pick to your slug, share a slip link.
+
+## Links into the app
+
+### Market links
+
+```text
+https://tokenonair.com/market/{marketId}
+https://tokenonair.com/market/{marketId}?side=no
+https://tokenonair.com/market/{marketId}?side=yes&mode=sell
+```
+
+| Parameter | Values | Effect |
+| --- | --- | --- |
+| `side` | `yes`, `no` | Preselects the outcome in the trade panel. Defaults to Yes. |
+| `mode` | `sell` | Opens the panel on Sell. Defaults to Buy. |
+
+A market's ID is the last part of its address in the app. For example, the market at `tokenonair.com/market/usd-ngn-q1-2027` has the ID `usd-ngn-q1-2027`.
+
+### Slip links
+
+A slip is a shareable pick: a market, a side, an amount, your slug and an optional note.
+
+```text
+https://tokenonair.com/slip/{code}
+```
+
+Build the code with [`encodeSlipCode`](/docs/developers/builder#encodeslipcode) or [`createShareableSlip`](/docs/developers/client#createshareableslip), and read one with [`decodeSlipCode`](/docs/developers/builder#decodeslipcode).
+
+```ts
+import { encodeSlipCode } from "@ojapredict/sdk";
+
+const code = encodeSlipCode({
+  marketId: "cbn-mpc-feb-2027",
+  side: "NO",
+  amountUsdt: 12.5,
+  builderSlug: "lagos-footy-bot",
+  tipsterNote: "CBN to hold",
+});
+// "PRED-eyJtIjoiY2JuLW1wYy1mZWItMjAyNyIsInMiOiJOIiwiYSI6MTIuNSwiYiI6ImxhZ29zLWZvb3R5LWJvdCIsIm4iOiJDQk4gdG8gaG9sZCJ9"
+
+const link = `https://tokenonair.com/slip/${code}`;
+```
+
+The slip page shows your handle, the pick, the amount and the note. The visitor can back the same side or take the other side. Nothing is bought until they review and confirm.
+
+Try both directions in the [playground](/playground#builder-links).
+
+### Invite links
+
+```text
+https://tokenonair.com/?ref=ONA-XXXXXX
+```
+
+Opening the app with `ref` links the visitor to that invite code. This is the invite programme for app users, which is separate from builder links. See [Inviting friends](/docs/guide/inviting-friends).
+
+## The builders page
+
+The **Developers** tab in the app is a calculator and snippet generator. Enter a handle, a payout wallet on Base and an extra fee from 0% to 1.5%. It estimates what you could earn and gives you ready-made TypeScript, Telegram and iframe snippets.
+
+<Screenshot name="builders-desktop" device="desktop" alt="The OnAir builders page with fields for handle, payout wallet and extra fee, an earnings estimate, and code snippets" caption="The builders page generates snippets for your slug." />
+
+## How builder fees are worked out
+
+Every trade pays a 1.3% protocol fee, plus a spread. A builder can add a custom fee of up to 1.5%.
+
+| Part | Rate | Goes to |
+| --- | --- | --- |
+| Builder share of the protocol fee | 0.81% | The builder who routed the trade |
+| Creator share | 0.22% | The market's creator |
+| Oracle share | 0.09% | Whoever settles the market |
+| Remainder | 0.18% | OnAir |
+| Custom fee | 0 to 1.5% | The builder |
+
+[`computeFeeSplit`](/docs/developers/math#computefeesplit) returns the exact amounts for a trade. Try it in the [playground](/playground#fee-split).
+
+To be paid, a builder registers a slug and payout wallet, then claims the fees that build up. The SDK encodes both transactions. See [`encodeRegisterBuilderTx`](/docs/developers/client#encoderegisterbuildertx) and [`encodeClaimFeesTx`](/docs/developers/client#encodeclaimfeestx).

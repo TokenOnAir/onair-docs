@@ -1,0 +1,418 @@
+---
+title: OjaPredictClient
+description: A client bound to one builder that quotes trades, encodes transactions and creates slips.
+---
+
+`OjaPredictClient` holds a builder's slug, custom fee, chain and contract addresses, and applies them to everything it produces. It makes no network calls. Its `encode` methods return a `to` address and calldata that you send with your own wallet library.
+
+```ts
+import { OjaPredictClient } from "@ojapredict/sdk";
+```
+
+## Constructor
+
+```ts
+new OjaPredictClient(config: OjaPredictClientConfig)
+```
+
+### Parameters
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `builderSlug` | `string` | | Your builder slug. Trimmed and lowercased. |
+| `customFeeBps` | `number` | `75` | Your extra fee. Clamped to 0 to 150. |
+| `chainId` | `number` | `84532` | The chain ID. The default is Base Sepolia. |
+| `contracts` | `Partial<ContractAddresses>` | | Contract addresses. Any you leave out become the zero address. |
+
+<Callout type="warn" title="Set the contract addresses">
+With no `contracts`, every `encode` method returns `to` as the zero address. A transaction sent there will not reach the protocol. Always pass the addresses for the network you are building on.
+</Callout>
+
+### Properties
+
+All are read-only.
+
+| Property | Type | Meaning |
+| --- | --- | --- |
+| `builderSlug` | `string` | The normalised slug. |
+| `builderId` | `0x${string}` | `encodeBuilderId(builderSlug)`. |
+| `customFeeBps` | `number` | The clamped fee. |
+| `chainId` | `number` | The chain ID. |
+| `contracts` | [`ContractAddresses`](/docs/developers/types#contractaddresses) | All seven addresses. |
+
+### Errors
+
+| Message | Cause |
+| --- | --- |
+| `Builder slug cannot be empty` | `builderSlug` is empty after trimming. |
+
+The constructor does not check the slug against the slug rule. Use [`isValidBuilderSlug`](/docs/developers/builder#isvalidbuilderslug) first.
+
+### Example
+
+```ts
+const client = new OjaPredictClient({
+  builderSlug: "Yaba-Dev",
+  customFeeBps: 100,
+  chainId: 84532,
+  contracts: {
+    predictionRouter: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+    builderRegistry: "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+    feeDistributor: "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+  },
+});
+
+client.builderSlug;  // "yaba-dev"
+client.builderId;    // "0x1758e39aec6d9fc4402cf1216dbbe90f2cad08a19d2af630be47ad4e4dc5fcac"
+client.customFeeBps; // 100
+```
+
+The examples below use this `client`. The addresses are examples.
+
+## quoteBuy
+
+Quotes a buy with the client's custom fee and an active builder.
+
+```ts
+quoteBuy(params: {
+  yesReserve: bigint;
+  noReserve: bigint;
+  isYes: boolean;
+  collateralIn: bigint;
+}): QuoteBuyResult;
+```
+
+It calls the standalone [`quoteBuy`](/docs/developers/math#quotebuy) with `customFeeBps` from the client and `hasActiveBuilder: true`. It uses the default spread of 50 basis points. For a market with a different spread, call the standalone function. Errors are the same as the standalone function's.
+
+```ts
+const quote = client.quoteBuy({
+  yesReserve: 1_000_000_000n,
+  noReserve: 1_000_000_000n,
+  isYes: true,
+  collateralIn: 5_000_000n,
+});
+
+quote.sharesOut;          // 9_696_494n
+quote.fees.totalFee;      // 140_000n
+quote.fees.builderAmount; // 90_500n
+```
+
+## quoteSell
+
+Quotes a sell with the client's custom fee and an active builder.
+
+```ts
+quoteSell(params: {
+  yesReserve: bigint;
+  noReserve: bigint;
+  isYes: boolean;
+  sharesIn: bigint;
+}): QuoteSellResult;
+```
+
+It wraps the standalone [`quoteSell`](/docs/developers/math#quotesell) the same way.
+
+```ts
+client.quoteSell({
+  yesReserve: 1_000_000_000n,
+  noReserve: 1_000_000_000n,
+  isYes: true,
+  sharesIn: 5_000_000n,
+}).netCollateralOut; // 2_426_964n
+```
+
+## encodeBuyTx
+
+Encodes a direct buy through the router.
+
+```ts
+encodeBuyTx(params: {
+  market: `0x${string}`;
+  isYes: boolean;
+  collateralIn: bigint;
+  minSharesOut: bigint;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+### Parameters
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `market` | address | The market contract. |
+| `isYes` | `boolean` | `true` to buy Yes. |
+| `collateralIn` | `bigint` | USDT to spend. |
+| `minSharesOut` | `bigint` | The fewest shares to accept. The transaction reverts below it. |
+
+### Returns
+
+`to` is `contracts.predictionRouter`. `data` is calldata for `buyOutcome`, with the client's `builderId` as the last argument.
+
+The trader must have approved the router to spend their USDT first.
+
+### Errors
+
+viem throws if an argument cannot be ABI-encoded, for example a `market` that is not a valid address.
+
+### Example
+
+```ts
+const tx = client.encodeBuyTx({
+  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  isYes: true,
+  collateralIn: 5_000_000n,
+  minSharesOut: (quote.sharesOut * 99n) / 100n, // 9_599_529n
+});
+
+tx.to;               // "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+tx.data.slice(0, 10); // "0xd607fcb7"
+```
+
+[Try it in the playground](/playground#encode-buy-tx).
+
+## encodeSellTx
+
+Encodes a direct sell through the router.
+
+```ts
+encodeSellTx(params: {
+  market: `0x${string}`;
+  isYes: boolean;
+  sharesIn: bigint;
+  minCollateralOut: bigint;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+`data` is calldata for `sellOutcome`. `minCollateralOut` is the least USDT to accept.
+
+```ts
+const tx = client.encodeSellTx({
+  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  isYes: true,
+  sharesIn: 5_000_000n,
+  minCollateralOut: 2_300_000n,
+});
+
+tx.data.slice(0, 10); // "0x44b334e9"
+```
+
+## buildGaslessBuyTypedData
+
+Builds EIP-712 typed data for a gasless buy, filling in the client's `builderId`, `chainId` and router address.
+
+```ts
+buildGaslessBuyTypedData(params: {
+  trader: `0x${string}`;
+  market: `0x${string}`;
+  isYes: boolean;
+  collateralIn: bigint;
+  minSharesOut: bigint;
+  maxRelayerFee: bigint;
+  nonce: bigint;
+  deadline: bigint;
+}): ReturnType<typeof buildBuyOrderTypedData>;
+```
+
+The fields and the result are described under [`buildBuyOrderTypedData`](/docs/developers/eip712#buildbuyordertypeddata).
+
+```ts
+const typedData = client.buildGaslessBuyTypedData({
+  trader: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  isYes: true,
+  collateralIn: 5_000_000n,
+  minSharesOut: 9_500_000n,
+  maxRelayerFee: 50_000n,
+  nonce: 0n,
+  deadline: 1_800_000_000n,
+});
+
+typedData.primaryType;       // "BuyOrder"
+typedData.domain.chainId;    // 84532
+typedData.message.builderId; // client.builderId
+```
+
+## buildGaslessSellTypedData
+
+The sell counterpart. It takes `sharesIn` and `minCollateralOut` in place of `collateralIn` and `minSharesOut`.
+
+```ts
+buildGaslessSellTypedData(params: {
+  trader: `0x${string}`;
+  market: `0x${string}`;
+  isYes: boolean;
+  sharesIn: bigint;
+  minCollateralOut: bigint;
+  maxRelayerFee: bigint;
+  nonce: bigint;
+  deadline: bigint;
+}): ReturnType<typeof buildSellOrderTypedData>;
+```
+
+```ts
+const sellTypedData = client.buildGaslessSellTypedData({
+  trader: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  isYes: true,
+  sharesIn: 5_000_000n,
+  minCollateralOut: 2_300_000n,
+  maxRelayerFee: 50_000n,
+  nonce: 1n,
+  deadline: 1_800_000_000n,
+});
+
+sellTypedData.primaryType; // "SellOrder"
+```
+
+## encodeBuyWithSigTx
+
+Encodes the relayer's call that submits a signed buy order.
+
+```ts
+encodeBuyWithSigTx(params: {
+  order: BuyOrderMessage;
+  relayerFee: bigint;
+  feeRecipient: `0x${string}`;
+  signature: `0x${string}`;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `order` | [`BuyOrderMessage`](/docs/developers/types#buyordermessage) | The exact message the trader signed. |
+| `relayerFee` | `bigint` | The fee the relayer takes. At most the order's `maxRelayerFee`. |
+| `feeRecipient` | address | Who receives the relayer fee. |
+| `signature` | hex | The trader's signature. |
+
+`data` is calldata for `buyOutcomeWithSig`.
+
+```ts
+const tx = client.encodeBuyWithSigTx({
+  order: typedData.message,
+  relayerFee: 20_000n,
+  feeRecipient: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  signature, // from the trader's wallet
+});
+
+tx.data.slice(0, 10); // "0xb1790258"
+```
+
+## encodeSellWithSigTx
+
+The sell counterpart. It takes a [`SellOrderMessage`](/docs/developers/types#sellordermessage) and encodes `sellOutcomeWithSig`.
+
+```ts
+encodeSellWithSigTx(params: {
+  order: SellOrderMessage;
+  relayerFee: bigint;
+  feeRecipient: `0x${string}`;
+  signature: `0x${string}`;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+```ts
+const tx = client.encodeSellWithSigTx({
+  order: sellTypedData.message,
+  relayerFee: 20_000n,
+  feeRecipient: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  signature,
+});
+
+tx.data.slice(0, 10); // "0x9f48c6bb"
+```
+
+## encodeRegisterBuilderTx
+
+Encodes the call that registers the client's builder in the `BuilderRegistry`.
+
+```ts
+encodeRegisterBuilderTx(params: {
+  payoutAddress: `0x${string}`;
+  customFeeBps?: number;
+  metadataURI?: string;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+| Name | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `payoutAddress` | address | | The wallet that will receive fees. |
+| `customFeeBps` | `number` | The client's fee | Clamped to 0 to 150. |
+| `metadataURI` | `string` | `ipfs://ojapredict/builders/<slug>.json` | A link to the builder's profile. |
+
+`to` is `contracts.builderRegistry`. Nothing is uploaded to the default `metadataURI` for you. Pass your own link if you have a profile to point to.
+
+```ts
+const tx = client.encodeRegisterBuilderTx({
+  payoutAddress: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+});
+
+tx.to;                // "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"
+tx.data.slice(0, 10); // "0x119b6dbb"
+```
+
+## encodeClaimFeesTx
+
+Encodes the call that withdraws the caller's balance from the `FeeDistributor`.
+
+```ts
+encodeClaimFeesTx(): { to: `0x${string}`; data: `0x${string}` };
+```
+
+It takes no arguments. The payout wallet must send the transaction.
+
+```ts
+client.encodeClaimFeesTx();
+// {
+//   to: "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+//   data: "0x4e71d92d",
+// }
+```
+
+## createShareableSlip
+
+Creates a slip code with the client's slug as the builder.
+
+```ts
+createShareableSlip(params: Omit<PredictionSlip, "builderSlug">): string;
+```
+
+It calls [`encodeSlipCode`](/docs/developers/builder#encodeslipcode).
+
+```ts
+client.createShareableSlip({
+  marketId: "epl-arsenal-chelsea",
+  side: "YES",
+  amountUsdt: 5,
+});
+// "PRED-eyJtIjoiZXBsLWFyc2VuYWwtY2hlbHNlYSIsInMiOiJZIiwiYSI6NSwiYiI6InlhYmEtZGV2In0"
+```
+
+## generateSdkSnippet
+
+Returns a block of TypeScript, as a string, that shows how to set up a client with this slug and fee and send a buy.
+
+```ts
+generateSdkSnippet(): string;
+```
+
+The snippet is starter code to copy. It refers to variables such as `MARKET_ADDRESS` that you must define, and it sets `chainId: 8453` whatever the client's own chain is.
+
+```ts
+const snippet = client.generateSdkSnippet();
+snippet.split("\n")[0];
+// 'import { OjaPredictClient } from "@ojapredict/sdk";'
+```
+
+## generateTelegramSnippet
+
+Returns sample code, as a string, for a Telegram bot command that publishes a slip.
+
+```ts
+generateTelegramSnippet(): string;
+```
+
+The snippet assumes a `bot` and a `client` already exist, and contains `YOUR_APP_DOMAIN`, which you replace with your site.
+
+```ts
+const snippet = client.generateTelegramSnippet();
+snippet.includes("createShareableSlip"); // true
+```
