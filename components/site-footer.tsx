@@ -16,7 +16,7 @@ export function SiteFooter() {
           <Link href="/docs/developers" className="hover:text-fd-foreground">Developers</Link>
           <Link href="/docs/developers/pool" className="hover:text-fd-foreground">SDK reference</Link>
           <Link href="/playground" className="hover:text-fd-foreground">Playground</Link>
-          <a href={productUrl} className="hover:text-fd-foreground" rel="noopener noreferrer">tokenonair.com</a>
+          <a href={productUrl} className="hover:text-fd-foreground" rel="noopener noreferrer">app.tokenonair.com</a>
         </nav>
       </div>
     </footer>

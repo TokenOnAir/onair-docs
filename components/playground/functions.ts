@@ -578,7 +578,7 @@ console.log({ result, valid: result !== null });`,
       },
       { name: 'amountUsdt', label: 'Suggested amount (USDT)', type: 'number', defaultValue: '5' },
       { name: 'tipsterNote', label: 'Note (optional)', type: 'text', defaultValue: 'Naira stays under pressure into Q1.', wide: true },
-      { name: 'origin', label: 'Site origin', type: 'text', defaultValue: 'https://tokenonair.com', wide: true },
+      { name: 'origin', label: 'Site origin', type: 'text', defaultValue: 'https://app.tokenonair.com', wide: true },
     ],
     run: (v) => {
       const builderSlug = slug(v);
@@ -842,7 +842,7 @@ function parseOrigin(raw: string): string {
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('protocol');
     return url.origin;
   } catch {
-    throw new InputError('Site origin must be a full URL such as https://tokenonair.com.');
+    throw new InputError('Site origin must be a full URL such as https://app.tokenonair.com.');
   }
 }
 
