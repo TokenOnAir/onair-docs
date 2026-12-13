@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, RotateCcw } from 'lucide-react';
-import { FUNCTIONS, defaultValues, runFunction, type Field, type PlaygroundFunction, type Values } from './functions';
+import { FUNCTIONS, GROUPS, defaultValues, runFunction, type Field, type PlaygroundFunction, type Values } from './functions';
 
-const GROUPS = ['Quote math', 'Deposit and withdraw', 'Addresses and links', 'Signed orders'] as const;
 
 function fromHash(): PlaygroundFunction | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -168,7 +167,7 @@ export function Playground() {
           )}
           {result.ok && (
             <p className="border-t border-fd-border px-5 py-2.5 text-xs text-fd-muted-foreground">
-              Large whole numbers (bigint) are shown as strings. Amounts use 6 decimals, so 1000000 is 1 USDT.
+              Large whole numbers (bigint) are shown as strings. {fn.group === 'Pool markets' ? ' Amounts have 18 decimals.' : fn.group.startsWith('Older') ? ' Amounts have 6 decimals.' : null}
             </p>
           )}
         </section>

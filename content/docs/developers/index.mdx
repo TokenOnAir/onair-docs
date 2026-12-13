@@ -3,47 +3,55 @@ title: Developer overview
 description: What you can build on OnAir, and where to start.
 ---
 
-You can build on OnAir from your own website, bot or app. There are three ways in.
+You can bring OnAir markets to your own website, bot or app, and earn from the trades you send.
 
 | If you want to | Use |
 | --- | --- |
+| Let people trade inside your app | The [SDK](/docs/developers/quick-start) and [pool markets](/docs/developers/pool) |
 | Show live markets on a web page | The [embed widget](/docs/developers/embed-and-builder-links#the-embed-widget) |
-| Send people to a market or a specific pick | [Market and slip links](/docs/developers/embed-and-builder-links#links-into-the-app) |
-| Price trades, work out fees or build transactions in your own code | The [SDK](/docs/developers/install) |
+| Send people to OnAir and get credit | [Links with your handle](/docs/developers/embed-and-builder-links#links-into-the-app) |
+
+## Pool markets
+
+Pool markets on BNB Chain are the way to build on OnAir. All bets go into one pot, the winning side shares it, and people can sell until the market closes. In the [user guide](/docs/guide/how-prices-work) they are called pot markets.
+
+Your user trades from their own wallet, directly with the market contract. You add your handle to the trade. If the handle is approved, you earn 45% of the trading fee, which is $0.81 for every $100 traded. See [Get approved](/docs/developers/embed-and-builder-links#get-approved).
 
 ## The SDK
 
-`@tokenonair/sdk` is a TypeScript library. Every function in it is pure: it makes no network calls and holds no keys, so it runs the same in a browser and in Node.
+`@tokenonair/sdk` is a TypeScript library. It makes no network calls and holds no keys, so it runs the same in a browser and in Node.
 
 | Area | What you get |
 | --- | --- |
-| [Market math](/docs/developers/math) | Buy and sell quotes, prices and fee splits. |
-| [Deposit rails](/docs/developers/ramp) | The networks OnAir accepts USDT on, with minimums and fees. |
-| [Builder helpers](/docs/developers/builder) | Builder IDs, slip codes, address checks and text cleaning. |
-| [EIP-712 typed data](/docs/developers/eip712) | Typed data for gasless buy and sell orders. |
-| [OnAirClient](/docs/developers/client) | A class that binds your builder handle to quotes, transactions and slips. |
-| [ABIs](/docs/developers/abis) | Contract ABI fragments for viem. |
+| [Pool markets](/docs/developers/pool) | Quotes, slippage limits and ready-to-send transactions. |
+| [Builder helpers](/docs/developers/builder) | Your on-chain ID, slip codes and address checks. |
+| [ABIs](/docs/developers/abis) | Contract ABIs for viem. |
 | [Types and constants](/docs/developers/types) | Every exported type and constant. |
+| [Deposit rails](/docs/developers/ramp) | USDT networks, with minimums and fees. |
+
+An [older order-book API](/docs/developers/client) is still exported for existing code. Do not start new work with it.
 
 ## Where to start
 
 <Cards>
   <Card title="Install" href="/docs/developers/install">
-    Requirements, importing the package, and the units every function uses.
+    Requirements, importing the package, and units.
   </Card>
   <Card title="Quick start" href="/docs/developers/quick-start">
-    Price a trade, read the fees and build a transaction.
+    Read a market, quote a buy and send it.
   </Card>
-  <Card title="Embed widget and builder links" href="/docs/developers/embed-and-builder-links">
-    Put markets on your site and share links that carry your handle.
+  <Card title="Embed widget and links" href="/docs/developers/embed-and-builder-links">
+    Put markets on your site and get credit for trades.
   </Card>
   <Card title="SDK playground" href="/playground">
-    Run any function in your browser and copy the matching code.
+    Run functions in your browser and copy the code.
   </Card>
 </Cards>
 
 ## Status
 
-OnAir is in preview. Trading in the app uses demo money, and builder fee payouts are not live yet. The SDK's math and encoders are complete, and you can use them today to build and test an integration.
+OnAir is a test version on **BNB Chain testnet** (chain ID 97) with free test USDT. No real money is used.
+
+Contract addresses are not published yet. We will list the testnet addresses on this page when the contracts are live there. Until then you can use every quote and encoding function, because none of them needs a network.
 
 This documentation describes SDK version 0.1.0.

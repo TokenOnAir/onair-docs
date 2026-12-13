@@ -1,0 +1,160 @@
+import { encodeFunctionData } from "viem";
+import { POOL_MARKET_ABI } from "./poolAbis";
+
+/** Shared fee settings for pool markets. The trading fee itself is read from each market. */
+export const POOL_FEE_BPS = 180;
+/** Share of the trading fee paid to the approved tipster who brought the trade. */
+export const TIPSTER_SHARE_BPS = 4500;
+export const MAX_MAKER_SHARE_BPS = 3000;
+
+const BPS = 10_000n;
+const ZERO_BYTES32 = `0x${"0".repeat(64)}` as const;
+
+/** Result codes used by the market contract. */
+export const POOL_OUTCOMES = ["UNRESOLVED", "YES", "NO", "INVALID"] as const;
+export type PoolOutcome = (typeof POOL_OUTCOMES)[number];
+
+/** Live numbers of one pool market, in the token's smallest unit. */
+export interface PoolState {
+  pot: bigint;
+  yesShares: bigint;
+  noShares: bigint;
+  feeBps: number;
+}
+
+export interface PoolBuyQuote {
+  shares: bigint;
+  fee: bigint;
+  /** What these shares pay if their side wins and nobody trades after this. */
+  payoutIfWins: bigint;
+  chanceYesBps: number;
+}
+
+export interface PoolSellQuote {
+  amountOut: bigint;
+  fee: bigint;
+  chanceYesBps: number;
+}
+
+function sqrtFloor(n: bigint): bigint {
+  if (n < 2n) return n;
+  let x = 1n << BigInt((n.toString(2).length + 1) >> 1);
+  for (;;) {
+    const y = (x + n / x) >> 1n;
+    if (y >= x) return x;
+    x = y;
+  }
+}
+
+function sqrtCeil(n: bigint): bigint {
+  const r = sqrtFloor(n);
+  return r * r === n ? r : r + 1n;
+}
+
+/** Chance of Yes in basis points: yes² / (yes² + no²). */
+export function poolChanceYesBps(yesShares: bigint, noShares: bigint): number {
+  const y = yesShares * yesShares;
+  const total = y + noShares * noShares;
+  return total === 0n ? 0 : Number((y * BPS) / total);
+}
+
+/** Same result as the contract's quoteBuy. */
+export function quotePoolBuy(state: PoolState, isYes: boolean, amountIn: bigint): PoolBuyQuote {
+  const fee = (amountIn * BigInt(state.feeBps)) / BPS;
+  const mine = isYes ? state.yesShares : state.noShares;
+  const other = isYes ? state.noShares : state.yesShares;
+  const pot = state.pot + amountIn - fee;
+  const newMine = sqrtFloor(pot * pot - other * other);
+  const shares = newMine > mine ? newMine - mine : 0n;
+  const total = mine + shares;
+  return {
+    shares,
+    fee,
+    payoutIfWins: total === 0n ? 0n : (pot * shares) / total,
+    chanceYesBps: isYes ? poolChanceYesBps(total, other) : poolChanceYesBps(other, total),
+  };
+}
+
+/** Same result as the contract's quoteSell. */
+export function quotePoolSell(state: PoolState, isYes: boolean, shares: bigint): PoolSellQuote {
+  const mine = (isYes ? state.yesShares : state.noShares) - shares;
+  const other = isYes ? state.noShares : state.yesShares;
+  if (mine < 0n) throw new RangeError("Cannot sell more shares than exist.");
+  const after = sqrtCeil(mine * mine + other * other);
+  const gross = state.pot - (after < state.pot ? after : state.pot);
+  const fee = (gross * BigInt(state.feeBps)) / BPS;
+  return {
+    amountOut: gross - fee,
+    fee,
+    chanceYesBps: isYes ? poolChanceYesBps(mine, other) : poolChanceYesBps(other, mine),
+  };
+}
+
+/** Lowest acceptable amount after `slippageBps` of price movement. */
+export function withSlippage(amount: bigint, slippageBps = 200): bigint {
+  return (amount * (BPS - BigInt(slippageBps))) / BPS;
+}
+
+export interface TxRequest {
+  to: `0x${string}`;
+  data: `0x${string}`;
+}
+
+/** Pass `minShares` from a fresh quote (see withSlippage). Never send 0: it lets bots move the price against your user. */
+export function encodePoolBuy(p: {
+  market: `0x${string}`;
+  isYes: boolean;
+  amountIn: bigint;
+  minShares: bigint;
+  tipsterId?: `0x${string}`;
+}): TxRequest {
+  return {
+    to: p.market,
+    data: encodeFunctionData({
+      abi: POOL_MARKET_ABI,
+      functionName: "buy",
+      args: [p.isYes, p.amountIn, p.minShares, p.tipsterId ?? ZERO_BYTES32],
+    }),
+  };
+}
+
+export function encodePoolSell(p: {
+  market: `0x${string}`;
+  isYes: boolean;
+  shares: bigint;
+  minAmountOut: bigint;
+  tipsterId?: `0x${string}`;
+}): TxRequest {
+  return {
+    to: p.market,
+    data: encodeFunctionData({
+      abi: POOL_MARKET_ABI,
+      functionName: "sell",
+      args: [p.isYes, p.shares, p.minAmountOut, p.tipsterId ?? ZERO_BYTES32],
+    }),
+  };
+}
+
+/** Funds the starting pot. Only the market's named market maker can send this, once. */
+export function encodePoolOpen(p: { market: `0x${string}`; seed: bigint; initialYesBps: number }): TxRequest {
+  return {
+    to: p.market,
+    data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "open", args: [p.seed, p.initialYesBps] }),
+  };
+}
+
+/** Collects winnings, or the refund if the market was cancelled. */
+export function encodePoolClaim(market: `0x${string}`): TxRequest {
+  return { to: market, data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "claim" }) };
+}
+
+/** Collects fees earned as a tipster or market maker in this market. */
+export function encodePoolClaimFees(market: `0x${string}`): TxRequest {
+  return { to: market, data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "claimFees" }) };
+}
+
+/** The most a market maker can lose from the starting pot, in basis points of what they put in. */
+export function maxMakerLossBps(initialYesBps: number): number {
+  const p = Math.min(initialYesBps, 10_000 - initialYesBps) / 10_000;
+  return Math.ceil((1 - Math.sqrt(p)) * 10_000);
+}

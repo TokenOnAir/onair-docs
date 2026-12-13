@@ -19,8 +19,8 @@ export default function PlaygroundPage() {
         </p>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fd-muted-foreground">
           Functions that send a transaction or read a chain are not here. They are covered in the{' '}
-          <Link href="/docs/developers/client" className="font-medium text-fd-primary underline underline-offset-4">
-            client reference
+          <Link href="/docs/developers/quick-start" className="font-medium text-fd-primary underline underline-offset-4">
+            quick start
           </Link>
           .
         </p>

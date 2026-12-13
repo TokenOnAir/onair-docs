@@ -3,6 +3,10 @@ title: OnAirClient
 description: A client bound to one builder that quotes trades, encodes transactions and creates slips.
 ---
 
+<Callout type="warn" title="Older order-book API">
+This page covers the older API, kept for existing code. For new work use [pool markets](/docs/developers/pool) on BNB Chain.
+</Callout>
+
 `OnAirClient` holds a builder's slug, custom fee, chain and contract addresses, and applies them to everything it produces. It makes no network calls. Its `encode` methods return a `to` address and calldata that you send with your own wallet library.
 
 ```ts
@@ -21,7 +25,7 @@ new OnAirClient(config: OnAirClientConfig)
 | --- | --- | --- | --- |
 | `builderSlug` | `string` | | Your builder slug. Trimmed and lowercased. |
 | `customFeeBps` | `number` | `75` | Your extra fee. Clamped to 0 to 150. |
-| `chainId` | `number` | `84532` | The chain ID. The default is Base Sepolia. |
+| `chainId` | `number` | `84532` | The chain ID. Always set it, for example `97` for BNB Chain testnet. |
 | `contracts` | `Partial<ContractAddresses>` | | Contract addresses. Any you leave out become the zero address. |
 
 <Callout type="warn" title="Set the contract addresses">
@@ -54,7 +58,7 @@ The constructor does not check the slug against the slug rule. Use [`isValidBuil
 const client = new OnAirClient({
   builderSlug: "Yaba-Dev",
   customFeeBps: 100,
-  chainId: 84532,
+  chainId: 97, // BNB Chain testnet
   contracts: {
     predictionRouter: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
     builderRegistry: "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
@@ -227,40 +231,8 @@ const typedData = client.buildGaslessBuyTypedData({
 });
 
 typedData.primaryType;       // "BuyOrder"
-typedData.domain.chainId;    // 84532
+typedData.domain.chainId;    // 97
 typedData.message.builderId; // client.builderId
-```
-
-## buildGaslessSellTypedData
-
-The sell counterpart. It takes `sharesIn` and `minCollateralOut` in place of `collateralIn` and `minSharesOut`.
-
-```ts
-buildGaslessSellTypedData(params: {
-  trader: `0x${string}`;
-  market: `0x${string}`;
-  isYes: boolean;
-  sharesIn: bigint;
-  minCollateralOut: bigint;
-  maxRelayerFee: bigint;
-  nonce: bigint;
-  deadline: bigint;
-}): ReturnType<typeof buildSellOrderTypedData>;
-```
-
-```ts
-const sellTypedData = client.buildGaslessSellTypedData({
-  trader: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
-  isYes: true,
-  sharesIn: 5_000_000n,
-  minCollateralOut: 2_300_000n,
-  maxRelayerFee: 50_000n,
-  nonce: 1n,
-  deadline: 1_800_000_000n,
-});
-
-sellTypedData.primaryType; // "SellOrder"
 ```
 
 ## encodeBuyWithSigTx
@@ -296,77 +268,6 @@ const tx = client.encodeBuyWithSigTx({
 tx.data.slice(0, 10); // "0xb1790258"
 ```
 
-## encodeSellWithSigTx
-
-The sell counterpart. It takes a [`SellOrderMessage`](/docs/developers/types#sellordermessage) and encodes `sellOutcomeWithSig`.
-
-```ts
-encodeSellWithSigTx(params: {
-  order: SellOrderMessage;
-  relayerFee: bigint;
-  feeRecipient: `0x${string}`;
-  signature: `0x${string}`;
-}): { to: `0x${string}`; data: `0x${string}` };
-```
-
-```ts
-const tx = client.encodeSellWithSigTx({
-  order: sellTypedData.message,
-  relayerFee: 20_000n,
-  feeRecipient: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-  signature,
-});
-
-tx.data.slice(0, 10); // "0x9f48c6bb"
-```
-
-## encodeRegisterBuilderTx
-
-Encodes the call that registers the client's builder in the `BuilderRegistry`.
-
-```ts
-encodeRegisterBuilderTx(params: {
-  payoutAddress: `0x${string}`;
-  customFeeBps?: number;
-  metadataURI?: string;
-}): { to: `0x${string}`; data: `0x${string}` };
-```
-
-| Name | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `payoutAddress` | address | | The wallet that will receive fees. |
-| `customFeeBps` | `number` | The client's fee | Clamped to 0 to 150. |
-| `metadataURI` | `string` | `ipfs://tokenonair/builders/<slug>.json` | A link to the builder's profile. |
-
-`to` is `contracts.builderRegistry`. Nothing is uploaded to the default `metadataURI` for you. Pass your own link if you have a profile to point to.
-
-```ts
-const tx = client.encodeRegisterBuilderTx({
-  payoutAddress: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-});
-
-tx.to;                // "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"
-tx.data.slice(0, 10); // "0x119b6dbb"
-```
-
-## encodeClaimFeesTx
-
-Encodes the call that withdraws the caller's balance from the `FeeDistributor`.
-
-```ts
-encodeClaimFeesTx(): { to: `0x${string}`; data: `0x${string}` };
-```
-
-It takes no arguments. The payout wallet must send the transaction.
-
-```ts
-client.encodeClaimFeesTx();
-// {
-//   to: "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-//   data: "0x4e71d92d",
-// }
-```
-
 ## createShareableSlip
 
 Creates a slip code with the client's slug as the builder.
@@ -386,33 +287,12 @@ client.createShareableSlip({
 // "PRED-eyJtIjoiZXBsLWFyc2VuYWwtY2hlbHNlYSIsInMiOiJZIiwiYSI6NSwiYiI6InlhYmEtZGV2In0"
 ```
 
-## generateSdkSnippet
+## Other methods
 
-Returns a block of TypeScript, as a string, that shows how to set up a client with this slug and fee and send a buy.
-
-```ts
-generateSdkSnippet(): string;
-```
-
-The snippet is starter code to copy. It refers to variables such as `MARKET_ADDRESS` that you must define, and it sets `chainId: 8453` whatever the client's own chain is.
-
-```ts
-const snippet = client.generateSdkSnippet();
-snippet.split("\n")[0];
-// 'import { OnAirClient } from "@tokenonair/sdk";'
-```
-
-## generateTelegramSnippet
-
-Returns sample code, as a string, for a Telegram bot command that publishes a slip.
-
-```ts
-generateTelegramSnippet(): string;
-```
-
-The snippet assumes a `bot` and a `client` already exist, and contains `YOUR_APP_DOMAIN`, which you replace with your site.
-
-```ts
-const snippet = client.generateTelegramSnippet();
-snippet.includes("createShareableSlip"); // true
-```
+| Method | What it does |
+| --- | --- |
+| `buildGaslessSellTypedData` | As `buildGaslessBuyTypedData`, with `sharesIn` and `minCollateralOut`. |
+| `encodeSellWithSigTx` | As `encodeBuyWithSigTx`, for a [`SellOrderMessage`](/docs/developers/types#sellordermessage). |
+| `encodeRegisterBuilderTx`, `encodeClaimFeesTx` | Registration and fee collection in the older contracts. They do not apply to pool markets. Use [the Earn tab](/docs/developers/embed-and-builder-links#get-approved) and [`encodePoolClaimFees`](/docs/developers/pool#encodepoolclaimfees). |
+| `generateSdkSnippet` | Returns starter code, as a string, for a pool market buy with your handle. |
+| `generateTelegramSnippet` | Returns sample code for a Telegram bot command that shares a slip. |

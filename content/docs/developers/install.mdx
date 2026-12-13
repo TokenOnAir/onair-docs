@@ -21,26 +21,46 @@ Once you have the package, it has one dependency, `viem` version 2.
 Everything is exported from the package root.
 
 ```ts
-import { quoteBuy, OnAirClient } from "@tokenonair/sdk";
+import { encodePoolBuy, quotePoolBuy } from "@tokenonair/sdk";
 ```
 
 ## Units
 
-Read this before you call anything.
+Read this before you call anything. Pool markets and the older functions use different units.
+
+### Pool markets
+
+USDT on BNB Chain has **18 decimals**.
 
 | Quantity | Type | Unit |
 | --- | --- | --- |
-| USDT amounts in the math and client functions | `bigint` | Millionths of a USDT. `5_000_000n` is $5. |
-| Share amounts | `bigint` | Millionths of a share. |
-| Prices ending in `E6` | `bigint` | Millionths of a dollar. `610_000n` is 61 cents, or a 61% chance. |
-| Values ending in `Bps` | `bigint` or `number` | Basis points. 100 is 1%. |
+| USDT amounts and shares | `bigint` | 1 USDT or 1 share is `10n ** 18n`. |
+| Values ending in `Bps` | `number` | Basis points. 5000 is 50%. |
+
+Use viem to convert:
+
+```ts
+import { formatUnits, parseUnits } from "viem";
+
+parseUnits("5", 18);                        // 5_000_000_000_000_000_000n
+formatUnits(9_380_887_523_283_811_027n, 18); // "9.380887523283811027"
+```
+
+### Older functions
+
+| Quantity | Type | Unit |
+| --- | --- | --- |
+| USDT amounts and shares in `quoteBuy`, `quoteSell` and `OnAirClient` | `bigint` | 6 decimals. `5_000_000n` is $5. |
+| Prices ending in `E6` | `bigint` | Millionths of a dollar. `610_000n` is 61 cents. |
 | Amounts ending in `Usd` or `Usdt` in the deposit rail and slip functions | `number` | Whole dollars. |
 
-`USDT_SCALE` is `1_000_000n`. Multiply by it to go from dollars to units.
+<Callout type="warn" title="Do not mix them">
+Passing a 6-decimal amount to a pool market sends a trade worth almost nothing. It fails with `BelowMinimum`.
+</Callout>
 
 ## Errors
 
-The math functions throw a plain `Error` with a short message when an input is out of range. The decoders, `decodeSlipCode` and `normalizeEvmAddress`, return `null` instead of throwing, because their input comes from users and links. Each reference page lists the exact messages.
+The quote and encoding functions throw when an input is out of range. `decodeSlipCode` and `normalizeEvmAddress` return `null` instead, because their input comes from users and links. Each reference page lists the messages.
 
 ## Next
 

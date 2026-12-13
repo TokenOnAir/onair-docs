@@ -5,3 +5,5 @@ export * from "./ramp";
 export * from "./abis";
 export * from "./eip712";
 export * from "./client";
+export * from "./poolAbis";
+export * from "./pool";

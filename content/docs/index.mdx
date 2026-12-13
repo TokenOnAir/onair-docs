@@ -3,25 +3,25 @@ title: OnAir documentation
 description: How to use OnAir and how to build on it.
 ---
 
-OnAir is a prediction market app for Nigeria at [tokenonair.com](https://tokenonair.com). You trade on questions about football, the Naira, crypto and culture. Prices are shown in cents and read as a percentage chance.
+OnAir is a prediction market app for Nigeria at [tokenonair.com](https://tokenonair.com). You trade Yes or No on questions about football, the naira, crypto and culture. The number on each market is the chance that the answer is Yes.
 
 These docs have two parts: a guide for people using the app, and a guide for developers building on it.
 
 <Cards>
   <Card title="User guide" href="/docs/guide">
-    Install the app, add money, buy and sell, withdraw, and invite friends.
+    Connect a wallet, buy and sell, collect winnings, and earn as a tipster.
   </Card>
   <Card title="Developers" href="/docs/developers">
-    Install the SDK, follow the quick start, embed live markets and build links that credit you.
+    Price and send trades from your own app, embed markets, and earn from the trades you bring.
   </Card>
-  <Card title="SDK reference" href="/docs/developers/math">
-    Every export of `@tokenonair/sdk`, with signatures and runnable examples.
+  <Card title="SDK reference" href="/docs/developers/pool">
+    Quotes, transactions and contract ABIs in `@tokenonair/sdk`, with tested examples.
   </Card>
   <Card title="SDK playground" href="/playground">
     Run SDK functions in your browser and copy the matching code.
   </Card>
 </Cards>
 
-## Preview status
+## Test version
 
-OnAir is in preview. The app starts every visitor with a simulated balance, and the deposit screen does not show a real deposit address. Deposits and withdrawals in the app today move simulated USDT only. Pages in these docs say so wherever a step is a preview.
+OnAir is a test version. Pot markets use free test USDT on BNB Chain testnet. Practice markets use a balance that the app gives you. No real money is used, and the deposit and withdraw screens are a preview.

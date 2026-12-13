@@ -9,7 +9,7 @@ Author: RSA
 | Section | Path | For |
 | --- | --- | --- |
 | User guide | `/docs/guide` | People using the app. Plain language, step lists, screenshots. |
-| Developers | `/docs/developers` | For outside developers: overview, install, quick start, embed widget and builder links, and the SDK reference for `@tokenonair/sdk`. |
+| Developers | `/docs/developers` | For outside developers: overview, install, quick start, pool markets, embed widget and links, and the SDK reference for `@tokenonair/sdk`. |
 | Playground | `/playground` | Run SDK functions in the browser and copy the matching code. |
 
 The site is built with [Fumadocs](https://fumadocs.dev) on Next.js (App Router), TypeScript and Tailwind CSS 4. Content is MDX under `content/docs`. Search is the built-in Orama index, served from `/api/search`.
@@ -40,7 +40,7 @@ pnpm types:check  # type check only
 
 ```text
 app/                    routes: landing page, /docs, /playground, search and llms.txt
-components/             logo, footer, screenshot frame, architecture diagram
+components/             logo, footer, screenshot frame
 components/playground/  the playground UI and its function definitions
 content/docs/           all documentation pages (MDX) and sidebar order (meta.json)
 lib/sdk/                vendored copy of the SDK source, used by the playground
@@ -61,7 +61,7 @@ pnpm screenshots
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BASE_URL` | `http://127.0.0.1:3099` | The OnAir app to capture. |
-| `SHOWN_ORIGIN` | `https://tokenonair.com` | The address the app appears to be at, so invite links and share cards in the images show the public address. Requests are still answered by `BASE_URL`. |
+| `SHOWN_ORIGIN` | `https://tokenonair.com` | The address the app appears to be at, so tipster links and share cards in the images show the public address. Requests are still answered by `BASE_URL`. |
 | `MARKET_ID` | `usd-ngn-q1-2027` | The market used for market and trade screens. |
 | `PLAYWRIGHT_BROWSERS_PATH` | `~/.cache/ms-playwright` | Where Playwright looks for Chromium. |
 
@@ -81,7 +81,7 @@ pnpm exec playwright install chromium
 
 Files are written to `public/screenshots/` with stable names, so re-running the script updates the images without touching the MDX.
 
-The script never confirms a market trade, so it does not move prices. It does place one limit order, which exists only in the throwaway browser profile. Loading the app creates referral records for the random demo accounts the browser generates.
+The script never confirms a market trade, so it does not move prices. It does place one limit order, which exists only in the throwaway browser profile.
 
 Embed a screenshot in MDX with the `Screenshot` component:
 
@@ -98,18 +98,18 @@ Embed a screenshot in MDX with the `Screenshot` component:
 - Function definitions live in `components/playground/functions.ts`. Each entry declares its inputs and defaults, a `run` function that calls the SDK, and a `code` function that prints the equivalent snippet.
 - The UI lives in `components/playground/playground.tsx`.
 - Bad input shows an inline error. It never throws to the page.
-- Each function has a deep link, for example `/playground#quote-buy`.
+- Each function has a deep link, for example `/playground#pool-quote-buy`.
 
-To add a function, append an entry to the `FUNCTIONS` array.
+To add a function, append an entry to the `ALL_FUNCTIONS` array.
 
 ## Vendored SDK
 
-The SDK is a private workspace package in the OnAir repository, so it cannot be installed from npm. The playground uses a copy of its source in `lib/sdk/`.
+The SDK is not on npm yet. The playground uses a copy of its source in `lib/sdk/`.
 
 Refresh the copy after the SDK changes:
 
 ```bash
-pnpm vendor:sdk /path/to/onair/packages/sdk
+pnpm vendor:sdk /path/to/onair-sdk
 ```
 
 The script copies `src/*.ts`, rewrites relative imports so the bundler resolves them, and records the SDK version and file hashes in `lib/sdk/vendored.json`. Do not edit files in `lib/sdk/` by hand.

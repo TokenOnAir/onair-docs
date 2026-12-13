@@ -1,76 +1,66 @@
 ---
 title: How prices work
-description: What a prediction market is, and how to read a price in cents as a percentage chance.
+description: What the percentage means, how the pot is shared, and why your payout moves until the market closes.
 ---
 
-## What a prediction market is
+Every question on OnAir has two answers: **Yes** and **No**. You buy the answer you believe. You do not have to wait for the result. You can sell any time while the market is open.
 
-A prediction market is a place to trade on the answer to a question. Every question on OnAir has two answers: **Yes** and **No**.
+## The percentage is the chance
 
-You buy shares in the answer you believe. When the question is settled:
+**Yes 56%** means traders together think Yes has about a 56% chance. No is then 44%. The number moves when people trade. More money on Yes pushes it up. More money on No pushes it down.
 
-- each share of the winning answer pays $1 (about ₦1,550)
-- each share of the losing answer pays nothing
+## Pot markets
 
-You do not have to wait for the result. You can sell your shares at any time while the market is open.
+All the money bet on a market goes into one pot. When the result is final, everyone on the winning side shares the whole pot.
 
-## Cents are a percentage chance
+Your part depends on how many shares you hold, not only on what you paid. Buying when a side is unpopular gives you more shares for the same money.
 
-A share costs between 1¢ and 99¢. The price is the market's view of how likely that answer is.
+### A worked example
 
-| Price of Yes | What it means |
-| --- | --- |
-| 54¢ | Traders think Yes has about a 54% chance. |
-| 20¢ | Yes is unlikely. A win pays five times what you spent. |
-| 90¢ | Yes is very likely. A win pays only a little more than you spent. |
+A market opens with $100 in the pot and a 50% chance. You put $10 on Yes.
 
-The Yes price and the No price add up to about 100¢. If Yes is 54¢, No is about 46¢.
+- The screen says you get about **$17.40** if Yes wins.
+- The chance of Yes moves to about 59%.
 
-<Screenshot name="market" alt="Market page for a USD/NGN question showing 54% chance, with Buy Yes 54 cents and Buy No 46 cents" caption="This market shows a 54% chance. Yes costs 54¢ and No costs 46¢." />
+Then other people trade.
 
-## A worked example
+| What happens next | Your payout if Yes wins | What you get if you sell now |
+| --- | --- | --- |
+| Someone puts $50 on No | About $25.18 | About $6.50 |
+| Someone puts $50 on Yes instead | About $14.87 | About $11.59 |
 
-Say Yes costs 55¢ and you spend ₦5,000.
+If No wins, you get nothing in both cases.
 
-- You get about 5.66 shares at an average of 57¢ each.
-- If Yes wins, you receive about ₦8,779.
-- If No wins, you lose the ₦5,000 you spent.
+So the payout you see is an estimate. It goes up when money comes in on the other side, and down when more people join yours. It stops moving when the market closes.
 
-The average is 57¢, not 55¢, for two reasons. Your own order nudges the price up as it fills. And the fee is already inside the price you see.
+<Screenshot name="pool-buy" alt="The buy sheet with 20 USDT typed in and a line reading If Yes wins, you get about ₦44,650. This changes as more people trade, until the market closes" caption="The payout is an estimate until trading closes." />
 
-<Screenshot name="buy-sheet" alt="The buy sheet with ₦5,000 typed in, showing price per share 57 cents, 5.66 shares and ₦8,779 to win" caption="The buy sheet shows the price per share, the shares you get and what you win." />
+### Where the pot starts
 
-## Fees are included in the price
+A [market maker](/docs/guide/market-makers) adds the first money, so there is something to win from the first minute. If a market says **Opening soon**, the starting pot has not been added yet.
 
-OnAir does not add a fee on top at checkout. The price per share on the buy sheet already includes it. What you see under **You pay** is what leaves your cash.
+## Practice markets
 
-## Why prices move
+Practice markets show prices in cents and use the app's practice balance.
 
-Prices change when people trade.
+- A share costs between 1¢ and 99¢. A price of 38¢ means about a 38% chance.
+- Each winning share pays exactly $1 (about ₦1,400). A losing share pays nothing.
 
-- When more people buy Yes, the Yes price goes up.
-- When news makes Yes less likely, people sell and the price drops.
+For example, Yes costs 38¢ and you spend ₦5,000. You get about 9 shares. If Yes wins you receive about ₦12,600. If No wins you lose the ₦5,000.
 
-The chart on each market page shows how the chance has moved over time. The green or red figure beside it is the change today.
+Your payout is fixed when you buy. It does not move when other people trade.
 
-## How a market is settled
+## Fees are already included
 
-Each market page has a section called **How this market resolves**. It names the source used for the result, such as an official rate or a match result.
-
-1. The market closes at the time shown as **Ends**.
-2. A result is proposed.
-3. For two hours, anyone can challenge the proposed result.
-4. If nobody challenges it, the result becomes final and winners can redeem.
-
-If a result is challenged, payouts wait until the challenge is decided.
+There is a 1.8% fee on each buy and each sell. It is already inside the amounts on the screen. Nothing is added when you confirm. Pot markets also have a very small network fee, which your wallet shows.
 
 ## Words you will see
 
 | Word | Meaning |
 | --- | --- |
-| Share | One unit of Yes or No. A winning share pays $1. |
-| Chance | The Yes price read as a percentage. |
-| Bid | The best price someone will pay right now. |
-| Ask | The best price someone will sell at right now. |
-| Spread | The gap between the bid and the ask. |
+| Pot | All the money in a pot market. Winners share it. |
+| Share | One unit of Yes or No. |
+| Chance | How likely traders think Yes is. |
+| Ends | When trading stops. |
 | Volume | How much has been traded on the market. |
+| Bid and ask | In practice markets, the best prices to sell and to buy right now. |

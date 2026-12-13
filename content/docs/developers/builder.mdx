@@ -17,7 +17,7 @@ import {
 
 ## encodeBuilderId
 
-Turns a builder slug into the 32-byte ID the contracts use.
+Turns your handle into the 32-byte ID the contracts use. Pass it as `tipsterId` to [`encodePoolBuy`](/docs/developers/pool#encodepoolbuy) and `encodePoolSell`.
 
 ```ts
 function encodeBuilderId(slug: string): `0x${string}`;

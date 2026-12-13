@@ -14,7 +14,7 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/docs/guide" className="hover:text-fd-foreground">User guide</Link>
           <Link href="/docs/developers" className="hover:text-fd-foreground">Developers</Link>
-          <Link href="/docs/developers/math" className="hover:text-fd-foreground">SDK reference</Link>
+          <Link href="/docs/developers/pool" className="hover:text-fd-foreground">SDK reference</Link>
           <Link href="/playground" className="hover:text-fd-foreground">Playground</Link>
           <a href={productUrl} className="hover:text-fd-foreground" rel="noopener noreferrer">tokenonair.com</a>
         </nav>

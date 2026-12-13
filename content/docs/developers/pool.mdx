@@ -1,0 +1,289 @@
+---
+title: Pool markets
+description: Quote, buy, sell, fund and collect in OnAir pool markets on BNB Chain.
+---
+
+A pool market has one pot of USDT and two kinds of shares, Yes and No. When the result is final, the winning side shares the whole pot. People can sell back to the pot until the market closes.
+
+The quote functions use the same integer math as the contract, so a quote is exact for the numbers you pass in.
+
+All amounts are in the token's smallest unit. USDT on BNB Chain has 18 decimals. See [Units](/docs/developers/install#units).
+
+```ts
+import {
+  quotePoolBuy,
+  quotePoolSell,
+  poolChanceYesBps,
+  withSlippage,
+  encodePoolBuy,
+  encodePoolSell,
+  encodePoolOpen,
+  encodePoolClaim,
+  encodePoolClaimFees,
+  maxMakerLossBps,
+} from "@tokenonair/sdk";
+```
+
+## PoolState
+
+The numbers a quote needs. Read them from the market with [`POOL_MARKET_ABI`](/docs/developers/abis#pool_market_abi), and read them again right before each quote.
+
+```ts
+interface PoolState {
+  pot: bigint;
+  yesShares: bigint;
+  noShares: bigint;
+  feeBps: number;
+}
+```
+
+The examples on this page use this state, a market opened with 150 USDT at 50%:
+
+```ts
+const pool = {
+  pot: 150n * 10n ** 18n,
+  yesShares: 106_066_017_177_982_128_660n,
+  noShares: 106_066_017_177_982_128_660n,
+  feeBps: 180,
+};
+```
+
+## quotePoolBuy
+
+Prices a buy.
+
+```ts
+function quotePoolBuy(state: PoolState, isYes: boolean, amountIn: bigint): PoolBuyQuote;
+```
+
+| Returned field | Meaning |
+| --- | --- |
+| `shares` | Shares the buyer receives. |
+| `fee` | The fee, already taken from `amountIn`. |
+| `payoutIfWins` | What these shares pay if their side wins and nobody trades afterwards. |
+| `chanceYesBps` | The chance of Yes after the trade. |
+
+```ts
+quotePoolBuy(pool, true, 5n * 10n ** 18n);
+// {
+//   shares: 6_837_074_453_735_379_414n,
+//   fee: 90_000_000_000_000_000n,
+//   payoutIfWins: 9_380_887_523_283_811_027n,
+//   chanceYesBps: 5311,
+// }
+```
+
+[Try it in the playground](/playground#pool-quote-buy).
+
+## quotePoolSell
+
+Prices a sell.
+
+```ts
+function quotePoolSell(state: PoolState, isYes: boolean, shares: bigint): PoolSellQuote;
+```
+
+| Returned field | Meaning |
+| --- | --- |
+| `amountOut` | USDT the seller receives, after the fee. |
+| `fee` | The fee. |
+| `chanceYesBps` | The chance of Yes after the trade. |
+
+It throws a `RangeError`, `Cannot sell more shares than exist.`, when `shares` is more than that side has.
+
+```ts
+quotePoolSell(pool, true, 10n * 10n ** 18n);
+// {
+//   amountOut: 6_772_129_878_030_275_346n,
+//   fee: 124_132_726_888_538_651n,
+//   chanceYesBps: 4506,
+// }
+```
+
+[Try it in the playground](/playground#pool-quote-sell).
+
+## poolChanceYesBps
+
+The current chance of Yes, in basis points.
+
+```ts
+function poolChanceYesBps(yesShares: bigint, noShares: bigint): number;
+```
+
+It returns `0` for a market that has not been opened yet.
+
+```ts
+poolChanceYesBps(pool.yesShares, pool.noShares); // 5000
+```
+
+## withSlippage
+
+The lowest amount to accept. Pass the result as `minShares` or `minAmountOut`.
+
+```ts
+function withSlippage(amount: bigint, slippageBps?: number): bigint; // default 200, which is 2%
+```
+
+```ts
+withSlippage(6_837_074_453_735_379_414n); // 6_700_332_964_660_671_825n
+withSlippage(1000n, 100);                 // 990n
+```
+
+## encodePoolBuy
+
+Builds the buy transaction.
+
+```ts
+function encodePoolBuy(p: {
+  market: `0x${string}`;
+  isYes: boolean;
+  amountIn: bigint;
+  minShares: bigint;
+  tipsterId?: `0x${string}`;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+| Name | Meaning |
+| --- | --- |
+| `market` | The market contract. It is also the address the buyer must approve for USDT. |
+| `amountIn` | USDT to spend, fee included. |
+| `minShares` | The fewest shares to accept, from `withSlippage`. |
+| `tipsterId` | Your ID, from [`encodeBuilderId`](/docs/developers/builder#encodebuilderid). Leave it out if nobody should be credited. |
+
+```ts
+const tx = encodePoolBuy({
+  market: "0x4444444444444444444444444444444444444444",
+  isYes: true,
+  amountIn: 5n * 10n ** 18n,
+  minShares: 6_700_332_964_660_671_825n,
+  tipsterId: encodeBuilderId("lagos-footy"),
+});
+
+tx.to;                // "0x4444444444444444444444444444444444444444"
+tx.data.slice(0, 10); // "0x3c7c00a1"
+```
+
+## encodePoolSell
+
+Builds the sell transaction. No approval is needed.
+
+```ts
+function encodePoolSell(p: {
+  market: `0x${string}`;
+  isYes: boolean;
+  shares: bigint;
+  minAmountOut: bigint;
+  tipsterId?: `0x${string}`;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+```ts
+const tx = encodePoolSell({
+  market: "0x4444444444444444444444444444444444444444",
+  isYes: true,
+  shares: 10n * 10n ** 18n,
+  minAmountOut: withSlippage(6_772_129_878_030_275_346n),
+});
+
+tx.data.slice(0, 10); // "0x33de42f1"
+```
+
+## encodePoolClaim
+
+Collects a win, or a refund if the market was cancelled. It works once for each wallet, after the result is final.
+
+```ts
+function encodePoolClaim(market: `0x${string}`): { to: `0x${string}`; data: `0x${string}` };
+```
+
+```ts
+encodePoolClaim("0x4444444444444444444444444444444444444444").data; // "0x4e71d92d"
+```
+
+## encodePoolClaimFees
+
+Collects the fees a tipster or market maker has earned in one market. It can be sent at any time, and again when more fees build up. Read the amount waiting with `owed(address)`.
+
+```ts
+function encodePoolClaimFees(market: `0x${string}`): { to: `0x${string}`; data: `0x${string}` };
+```
+
+```ts
+encodePoolClaimFees("0x4444444444444444444444444444444444444444").data; // "0xd294f093"
+```
+
+## encodePoolOpen
+
+Adds the starting pot and opens trading. Only the [market maker](/docs/guide/market-makers) chosen for that market can send it, once. They must approve the USDT first.
+
+```ts
+function encodePoolOpen(p: {
+  market: `0x${string}`;
+  seed: bigint;
+  initialYesBps: number;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+`initialYesBps` is the opening chance of Yes, from 500 to 9500.
+
+```ts
+encodePoolOpen({
+  market: "0x4444444444444444444444444444444444444444",
+  seed: 150n * 10n ** 18n,
+  initialYesBps: 5000,
+}).data.slice(0, 10); // "0xd0a42afa"
+```
+
+## maxMakerLossBps
+
+The most a market maker can lose, in basis points of the pot they add.
+
+```ts
+function maxMakerLossBps(initialYesBps: number): number;
+```
+
+```ts
+maxMakerLossBps(5000); // 2929 -> 29.29%
+maxMakerLossBps(2000); // 5528 -> 55.28%
+```
+
+## Life of a market
+
+| Stage | How to detect it | What works |
+| --- | --- | --- |
+| Waiting for a pot | `seed` is `0` | `open` |
+| Trading | `seed` is above `0`, `reportedAt` is `0` and the time is before `closeTime` | `buy`, `sell` |
+| Closed | The time is at or after `closeTime`, and `reportedAt` and `outcome()` are `0` | Nothing to trade |
+| Result posted | `reportedAt` is above `0` and `outcome()` is `0` | Wait until `reportedAt + reviewWindow`. `reportedOutcome` and `evidence` hold the result and its source. The result can still be corrected. |
+| Final | `outcome()` is above `0` | `claim` |
+
+`claimFees` works at every stage.
+
+Outcome codes match `POOL_OUTCOMES`: `0` unresolved, `1` Yes, `2` No, `3` cancelled. In a cancelled market the pot is returned in proportion to what each person put in. The same happens if no result is posted within 7 days of closing.
+
+`paused` can be `true` while a market is being checked. Buying and selling then stop.
+
+## Contract errors
+
+| Error | Meaning |
+| --- | --- |
+| `BelowMinimum` | The amount is under the market's `minBuy`. |
+| `SlippageExceeded` | The price moved past your limit. Quote again. |
+| `MarketClosed` | Trading has ended. |
+| `MarketPaused` | Trading is stopped for now. |
+| `NotOpen` | The starting pot has not been added yet. |
+| `NotEnoughShares` | The seller does not hold that many shares. |
+| `NotResolved` | The result is not final yet. |
+| `NothingToClaim` | There is nothing to collect, or it was collected already. |
+
+`POOL_MARKET_ABI` includes these errors, so viem decodes them by name.
+
+## Fees
+
+| Part | Share of the 1.8% fee | For every $100 traded |
+| --- | --- | --- |
+| Approved tipster | 45% | $0.81 |
+| Market maker | Up to 30%, fixed for each market | Up to $0.54 |
+| OnAir | The rest | |
+
+Read the fee from the market with `feeBps`. Do not hard-code it.

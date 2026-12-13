@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Refreshes the vendored copy of @ojapredict/sdk in lib/sdk/.
+ * Refreshes the vendored copy of @tokenonair/sdk in lib/sdk/.
  *
  *   pnpm vendor:sdk /path/to/monorepo/packages/sdk
  *   SDK_DIR=/path/to/monorepo/packages/sdk pnpm vendor:sdk

@@ -9,12 +9,14 @@
     "embed-and-builder-links",
     "[SDK playground](/playground)",
     "---SDK reference---",
-    "math",
-    "ramp",
+    "pool",
     "builder",
-    "eip712",
-    "client",
     "abis",
-    "types"
+    "types",
+    "ramp",
+    "---Older order-book API---",
+    "client",
+    "math",
+    "eip712"
   ]
 }

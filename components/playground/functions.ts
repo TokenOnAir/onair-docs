@@ -13,9 +13,12 @@ import {
   listCryptoDepositRails,
   normalizeEvmAddress,
   quoteBuy,
+  quotePoolBuy,
+  quotePoolSell,
   quoteSell,
   sanitizeDisplayText,
   simulateMonthlyBuilderEarnings,
+  withSlippage,
   type CryptoDepositRail,
 } from '@/lib/sdk';
 
@@ -36,7 +39,7 @@ export type Values = Record<string, string>;
 
 export interface PlaygroundFunction {
   id: string;
-  group: 'Quote math' | 'Deposit and withdraw' | 'Addresses and links' | 'Signed orders';
+  group: 'Pool markets' | 'Addresses and links' | 'Deposit and withdraw' | 'Older quote math' | 'Older signed orders';
   name: string;
   summary: string;
   docHref: string;
@@ -51,7 +54,7 @@ export interface PlaygroundFunction {
 
 export class InputError extends Error {}
 
-/** "12.5" USDT -> 12500000n (6 decimals, as on Base). */
+/** "12.5" USDT -> 12500000n (6 decimals, as in the older API). */
 function usdt(v: Values, name: string, label: string): bigint {
   const raw = (v[name] ?? '').trim().replace(/,/g, '');
   if (!/^\d{1,12}(\.\d{0,6})?$/.test(raw)) {
@@ -59,6 +62,16 @@ function usdt(v: Values, name: string, label: string): bigint {
   }
   const [whole, frac = ''] = raw.split('.');
   return BigInt(whole) * 1_000_000n + BigInt(frac.padEnd(6, '0'));
+}
+
+/** "12.5" -> 12500000000000000000n (18 decimals, as on BNB Chain). */
+function usdt18(v: Values, name: string, label: string): bigint {
+  const raw = (v[name] ?? '').trim().replace(/,/g, '');
+  if (!/^\d{1,12}(\.\d{0,18})?$/.test(raw)) {
+    throw new InputError(`${label} must be a number, for example 50 or 12.5.`);
+  }
+  const [whole, frac = ''] = raw.split('.');
+  return BigInt(whole) * 10n ** 18n + BigInt(frac.padEnd(18, '0'));
 }
 
 function integer(v: Values, name: string, label: string, min: number, max: number): number {
@@ -176,12 +189,12 @@ const ORDER_COMMON_FIELDS: Field[] = [
     name: 'chainId',
     label: 'Chain',
     type: 'select',
-    defaultValue: '84532',
+    defaultValue: '97',
     options: [
-      { value: '84532', label: 'Base Sepolia (84532)' },
-      { value: '8453', label: 'Base (8453)' },
       { value: '97', label: 'BNB Chain testnet (97)' },
       { value: '56', label: 'BNB Chain (56)' },
+      { value: '84532', label: 'Base Sepolia (84532)' },
+      { value: '8453', label: 'Base (8453)' },
     ],
   },
   SIDE_FIELD,
@@ -196,6 +209,33 @@ const ORDER_TAIL_FIELDS: Field[] = [
   { name: 'nonce', label: 'Nonce', type: 'integer', defaultValue: '0' },
   { name: 'deadline', label: 'Deadline (Unix seconds)', type: 'integer', defaultValue: '1900000000' },
 ];
+
+const POOL_FIELDS: Field[] = [
+  { name: 'pot', label: 'Pot (USDT)', type: 'amount', defaultValue: '150', hint: 'All the money in the market.' },
+  { name: 'feeBps', label: 'Trading fee (bps)', type: 'integer', defaultValue: '180', hint: '180 bps is 1.8%.' },
+  { name: 'yesShares', label: 'Yes shares', type: 'amount', defaultValue: '106.06601717798212866' },
+  { name: 'noShares', label: 'No shares', type: 'amount', defaultValue: '106.06601717798212866', hint: 'Equal shares mean a 50% chance.' },
+  SIDE_FIELD,
+];
+
+function poolState(v: Values) {
+  return {
+    pot: usdt18(v, 'pot', 'Pot'),
+    yesShares: usdt18(v, 'yesShares', 'Yes shares'),
+    noShares: usdt18(v, 'noShares', 'No shares'),
+    feeBps: integer(v, 'feeBps', 'Trading fee', 0, 1000),
+  };
+}
+
+function poolStateCode(v: Values): string {
+  return `// Read these from the market contract. Amounts have 18 decimals on BNB Chain.
+const pool = {
+  pot: ${tryBig(() => usdt18(v, 'pot', ''))},
+  yesShares: ${tryBig(() => usdt18(v, 'yesShares', ''))},
+  noShares: ${tryBig(() => usdt18(v, 'noShares', ''))},
+  feeBps: ${int(v.feeBps)},
+};`;
+}
 
 function feeArgs(v: Values) {
   return {
@@ -215,10 +255,54 @@ function feeArgsCode(v: Values, indent = '  '): string {
 
 // ------------------------------------------------------------- functions
 
-export const FUNCTIONS: PlaygroundFunction[] = [
+const ALL_FUNCTIONS: PlaygroundFunction[] = [
+  {
+    id: 'pool-quote-buy',
+    group: 'Pool markets',
+    name: 'quotePoolBuy',
+    summary: 'What a buy gets in a pool market: shares, the fee, the payout if that side wins, and the new chance of Yes.',
+    docHref: '/docs/developers/pool#quotepoolbuy',
+    fields: [...POOL_FIELDS, { name: 'amountIn', label: 'Amount to spend (USDT)', type: 'amount', defaultValue: '5' }],
+    run: (v) => {
+      const quote = quotePoolBuy(poolState(v), bool(v, 'isYes'), usdt18(v, 'amountIn', 'Amount to spend'));
+      return { ...quote, minShares: withSlippage(quote.shares) };
+    },
+    code: (v) => `import { quotePoolBuy, withSlippage } from "@tokenonair/sdk";
+
+${poolStateCode(v)}
+
+const quote = quotePoolBuy(pool, ${bool(v, 'isYes')}, ${tryBig(() => usdt18(v, 'amountIn', ''))});
+
+// Accept at most 2% fewer shares if the price moves.
+const minShares = withSlippage(quote.shares);
+
+console.log({ ...quote, minShares });`,
+  },
+  {
+    id: 'pool-quote-sell',
+    group: 'Pool markets',
+    name: 'quotePoolSell',
+    summary: 'What a seller receives from a pool market after the fee, and the new chance of Yes.',
+    docHref: '/docs/developers/pool#quotepoolsell',
+    fields: [...POOL_FIELDS, { name: 'shares', label: 'Shares to sell', type: 'amount', defaultValue: '10' }],
+    run: (v) => {
+      const quote = quotePoolSell(poolState(v), bool(v, 'isYes'), usdt18(v, 'shares', 'Shares to sell'));
+      return { ...quote, minAmountOut: withSlippage(quote.amountOut) };
+    },
+    code: (v) => `import { quotePoolSell, withSlippage } from "@tokenonair/sdk";
+
+${poolStateCode(v)}
+
+const quote = quotePoolSell(pool, ${bool(v, 'isYes')}, ${tryBig(() => usdt18(v, 'shares', ''))});
+
+// Accept at most 2% less USDT if the price moves.
+const minAmountOut = withSlippage(quote.amountOut);
+
+console.log({ ...quote, minAmountOut });`,
+  },
   {
     id: 'quote-buy',
-    group: 'Quote math',
+    group: 'Older quote math',
     name: 'quoteBuy',
     summary: 'How many shares a buy returns, the fees taken, and the price after the trade.',
     docHref: '/docs/developers/math#quotebuy',
@@ -251,7 +335,7 @@ console.log(quote.sharesOut, quote.fees.totalFee, quote.yesPriceAfterE6);`,
   },
   {
     id: 'quote-sell',
-    group: 'Quote math',
+    group: 'Older quote math',
     name: 'quoteSell',
     summary: 'How much USDT a sale of shares returns after fees, and the price after the trade.',
     docHref: '/docs/developers/math#quotesell',
@@ -283,7 +367,7 @@ console.log(quote.netCollateralOut, quote.fees.totalFee);`,
   },
   {
     id: 'quoted-prices',
-    group: 'Quote math',
+    group: 'Older quote math',
     name: 'getQuotedPrices',
     summary: 'Mid, ask and bid prices for both outcomes from the pool reserves.',
     docHref: '/docs/developers/math#getquotedprices',
@@ -303,7 +387,7 @@ console.log(prices.yesAskE6, prices.yesBidE6, prices.spreadCents);`,
   },
   {
     id: 'fee-split',
-    group: 'Quote math',
+    group: 'Older quote math',
     name: 'computeFeeSplit',
     summary: 'Splits the fee on a trade between builder, market creator, liquidity providers, oracle and treasury.',
     docHref: '/docs/developers/math#computefeesplit',
@@ -325,7 +409,7 @@ console.log(split.totalFee, split.builderAmount, split.treasuryAmount);`,
   },
   {
     id: 'builder-earnings',
-    group: 'Quote math',
+    group: 'Older quote math',
     name: 'simulateMonthlyBuilderEarnings',
     summary: 'A rough monthly earnings estimate for an app that routes trades to OnAir.',
     docHref: '/docs/developers/math#simulatemonthlybuilderearnings',
@@ -336,7 +420,7 @@ console.log(split.totalFee, split.builderAmount, split.treasuryAmount);`,
       { name: 'lpTvlUsd', label: 'Liquidity you provide (USD)', type: 'number', defaultValue: '20000' },
       { name: 'yieldApyPct', label: 'Vault yield (% a year)', type: 'number', defaultValue: '5' },
       { name: 'oracleResolutionsPerMonth', label: 'Markets you resolve a month', type: 'integer', defaultValue: '4' },
-      { name: 'ngnPerUsd', label: 'Naira per US dollar', type: 'number', defaultValue: '1550' },
+      { name: 'ngnPerUsd', label: 'Naira per US dollar', type: 'number', defaultValue: '1400' },
     ],
     run: (v) =>
       simulateMonthlyBuilderEarnings({
@@ -571,7 +655,7 @@ console.log({ slip, valid: slip !== null });`,
     summary: 'Strips control characters and invisible direction overrides from text before you show it.',
     docHref: '/docs/developers/builder#sanitizedisplaytext',
     fields: [
-      { name: 'input', label: 'Text', type: 'text', defaultValue: '  Arsenal   to win‮ at the Emirates  ', wide: true, hint: 'The default contains a hidden right-to-left override.' },
+      { name: 'input', label: 'Text', type: 'text', defaultValue: '  Arsenal   to win‮ at Stamford Bridge  ', wide: true, hint: 'The default contains a hidden right-to-left override.' },
       { name: 'maxLength', label: 'Maximum length', type: 'integer', defaultValue: '120' },
     ],
     run: (v) => {
@@ -587,7 +671,7 @@ console.log({ result, length: result.length });`,
 
   {
     id: 'buy-typed-data',
-    group: 'Signed orders',
+    group: 'Older signed orders',
     name: 'buildBuyOrderTypedData',
     summary: 'The EIP-712 payload a trader signs for a gasless buy. Nothing is signed or sent here.',
     docHref: '/docs/developers/eip712#buildbuyordertypeddata',
@@ -636,7 +720,7 @@ const typedData = buildBuyOrderTypedData({
   },
   {
     id: 'sell-typed-data',
-    group: 'Signed orders',
+    group: 'Older signed orders',
     name: 'buildSellOrderTypedData',
     summary: 'The EIP-712 payload a trader signs for a gasless sell.',
     docHref: '/docs/developers/eip712#buildsellordertypeddata',
@@ -682,7 +766,7 @@ const typedData = buildSellOrderTypedData({
   },
   {
     id: 'encode-buy-tx',
-    group: 'Signed orders',
+    group: 'Older signed orders',
     name: 'OnAirClient.encodeBuyTx',
     summary: 'Quotes a buy with the client, then encodes the router call with 1% slippage protection. Nothing is sent.',
     docHref: '/docs/developers/client#encodebuytx',
@@ -741,6 +825,16 @@ const tx = client.encodeBuyTx({
 console.log(tx.to, tx.data);`,
   },
 ];
+
+export const GROUPS: PlaygroundFunction['group'][] = [
+  'Pool markets',
+  'Addresses and links',
+  'Deposit and withdraw',
+  'Older quote math',
+  'Older signed orders',
+];
+
+export const FUNCTIONS = GROUPS.flatMap((group) => ALL_FUNCTIONS.filter((fn) => fn.group === group));
 
 function parseOrigin(raw: string): string {
   try {

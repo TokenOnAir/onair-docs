@@ -266,6 +266,51 @@ export const OJA_MARKET_ABI = [
     inputs: [],
     outputs: [{ name: "payout", type: "uint256" }],
   },
+  {
+    type: "function",
+    name: "addLiquidity",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "collateralIn", type: "uint256" },
+      { name: "minLpSharesOut", type: "uint256" },
+    ],
+    outputs: [{ name: "lpSharesOut", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "claimLpFees",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [{ name: "amount", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "withdrawResidualLiquidity",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [{ name: "residual", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "pendingLpFees",
+    stateMutability: "view",
+    inputs: [{ name: "provider", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "lpShares",
+    stateMutability: "view",
+    inputs: [{ name: "provider", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "totalLpShares",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+  },
 ] as const;
 
 export const MARKET_FACTORY_ABI = [

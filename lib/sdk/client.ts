@@ -249,22 +249,19 @@ export class OnAirClient {
   }
 
   generateSdkSnippet(): string {
-    return `import { OnAirClient } from "@tokenonair/sdk";
+    return `import { encodeBuilderId, encodePoolBuy, quotePoolBuy, withSlippage } from "@tokenonair/sdk";
 
-const client = new OnAirClient({
-  builderSlug: "${this.builderSlug}",
-  customFeeBps: ${this.customFeeBps}, // earns ${(0.81 + this.customFeeBps / 100).toFixed(2)}% USDT on every trade
-  chainId: 8453, // Base Mainnet (USDT0)
-});
+// pot, yesShares, noShares and feeBps come from the market contract.
+const amountIn = 5_000_000_000_000_000_000n; // 5 USDT (18 decimals on BNB Chain)
+const quote = quotePoolBuy({ pot, yesShares, noShares, feeBps }, true, amountIn);
 
-// Quote first, then protect the trader with a slippage limit (1% here).
-// Never send minSharesOut: 0n — it lets bots sandwich your users' orders.
-const quote = client.quoteBuy({ yesReserve, noReserve, isYes: true, collateralIn: 5_000_000n });
-const tx = client.encodeBuyTx({
+// Your user approves amountIn of USDT for the market, then sends this from their own wallet.
+const tx = encodePoolBuy({
   market: MARKET_ADDRESS,
   isYes: true,
-  collateralIn: 5_000_000n, // $5 USDT (~₦7,750)
-  minSharesOut: (quote.sharesOut * 99n) / 100n,
+  amountIn,
+  minShares: withSlippage(quote.shares), // refuses a price more than 2% worse
+  tipsterId: encodeBuilderId("${this.builderSlug}"), // earns you $0.81 per $100
 });`;
   }
 
@@ -275,7 +272,7 @@ bot.command("bet", async (ctx) => {
     marketId: "epl-arsenal-chelsea",
     side: "YES",
     amountUsdt: 5,
-    tipsterNote: "Arsenal to win at Emirates — cash out live anytime.",
+    tipsterNote: "Arsenal to win at Stamford Bridge. Sell any time before kick-off.",
   });
 
   await ctx.reply(\`Call published via @${this.builderSlug}:\\nhttps://YOUR_APP_DOMAIN/slip/\${slip}\`);

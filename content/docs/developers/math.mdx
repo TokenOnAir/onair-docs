@@ -1,7 +1,11 @@
 ---
-title: Market math
-description: Quote buys and sells, read prices and split fees with the same integer math as the contracts.
+title: Order-book math
+description: Quotes, prices and fee splits for the older order-book markets.
 ---
+
+<Callout type="warn" title="Older order-book API">
+This page covers the older API, kept for existing code. For new work use [pool markets](/docs/developers/pool) on BNB Chain.
+</Callout>
 
 These functions price trades in `bigint`, with the same integer math as the market contract. A quote computed here equals what the contract returns for the same reserves.
 

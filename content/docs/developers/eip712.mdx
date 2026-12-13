@@ -3,6 +3,10 @@ title: EIP-712 typed data
 description: Build the typed data a trader signs for a gasless buy or sell order.
 ---
 
+<Callout type="warn" title="Older order-book API">
+This page covers the older API, kept for existing code. For new work use [pool markets](/docs/developers/pool) on BNB Chain.
+</Callout>
+
 A gasless order is a message the trader signs off chain. A relayer then submits it to the `PredictionRouter` and pays the gas. These functions build the exact structure a wallet needs for `eth_signTypedData_v4`.
 
 ```ts
@@ -64,7 +68,7 @@ The order has these fields.
 import { buildBuyOrderTypedData, encodeBuilderId } from "@tokenonair/sdk";
 
 const typedData = buildBuyOrderTypedData({
-  chainId: 84532,
+  chainId: 97,
   routerAddress: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
   order: {
     trader: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
@@ -81,39 +85,10 @@ const typedData = buildBuyOrderTypedData({
 ```
 
 ```ts
-{
-  domain: {
-    name: "OnAirRouter",
-    version: "1",
-    chainId: 84532,
-    verifyingContract: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
-  },
-  types: {
-    BuyOrder: [
-      { name: "trader", type: "address" },
-      { name: "market", type: "address" },
-      { name: "isYes", type: "bool" },
-      { name: "collateralIn", type: "uint256" },
-      { name: "minSharesOut", type: "uint256" },
-      { name: "builderId", type: "bytes32" },
-      { name: "maxRelayerFee", type: "uint256" },
-      { name: "nonce", type: "uint256" },
-      { name: "deadline", type: "uint256" },
-    ],
-  },
-  primaryType: "BuyOrder",
-  message: {
-    trader: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-    market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
-    isYes: true,
-    collateralIn: 5_000_000n,
-    minSharesOut: 9_500_000n,
-    builderId: "0xc832f13e045fd07006c36ebed04564155bbd8a373ca0e540fada11263a85a5a6",
-    maxRelayerFee: 50_000n,
-    nonce: 0n,
-    deadline: 1_800_000_000n,
-  },
-}
+typedData.primaryType;      // "BuyOrder"
+typedData.domain.name;      // "OnAirRouter"
+typedData.domain.chainId;   // 97
+typedData.types.BuyOrder.length; // 9
 ```
 
 The addresses are examples. Replace them with the router and market addresses for the network you are building on.
@@ -163,7 +138,7 @@ The same as [`buildBuyOrderTypedData`](#buildbuyordertypeddata), with a [`SellOr
 
 ```ts
 const typedData = buildSellOrderTypedData({
-  chainId: 84532,
+  chainId: 97,
   routerAddress: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
   order: {
     trader: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
@@ -202,11 +177,11 @@ function buildRouterDomain(
 ### Example
 
 ```ts
-buildRouterDomain(8453, "0x0165878A594ca255338adfa4d48449f69242Eb8F");
+buildRouterDomain(97, "0x0165878A594ca255338adfa4d48449f69242Eb8F");
 // {
 //   name: "OnAirRouter",
 //   version: "1",
-//   chainId: 8453,
+//   chainId: 97,
 //   verifyingContract: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
 // }
 ```

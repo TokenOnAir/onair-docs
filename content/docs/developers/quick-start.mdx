@@ -1,127 +1,149 @@
 ---
 title: Quick start
-description: Price a trade, read the fees, and build a transaction with the SDK in a few lines.
+description: Read a pool market, quote a buy, send it from your user's wallet, then sell and collect.
 ---
 
-This page walks through the most common tasks. Every output shown was produced by running the code against version 0.1.0.
+This page takes one trade from start to finish on a [pool market](/docs/developers/pool). It uses `viem` and BNB Chain testnet (chain ID 97).
 
-## Price a buy
+You need a market address. See [Status](/docs/developers#status) for where addresses will be listed.
 
-A market has a Yes reserve and a No reserve. Give the SDK both, then ask what a given amount buys.
-
-```ts
-import { quoteBuy } from "@tokenonair/sdk";
-
-const quote = quoteBuy({
-  yesReserve: 1_000_000_000n,
-  noReserve: 1_000_000_000n,
-  isYes: true,
-  collateralIn: 50_000_000n, // $50
-});
-
-quote.sharesOut;        // 95_902_020n  -> 95.90 Yes shares
-quote.fees.totalFee;    // 900_000n     -> $0.90
-quote.yesPriceAfterE6;  // 523_947n     -> Yes moves from 50.0 to 52.4 cents
-```
-
-Each share pays $1 if Yes wins. So $50 buys a possible payout of $95.90.
-
-## Price a sell
+## 1. Read the market
 
 ```ts
-import { quoteSell } from "@tokenonair/sdk";
+import { createPublicClient, http } from "viem";
+import { bscTestnet } from "viem/chains";
+import { POOL_MARKET_ABI, type PoolState } from "@tokenonair/sdk";
 
-const quote = quoteSell({
-  yesReserve: 1_000_000_000n,
-  noReserve: 1_000_000_000n,
-  isYes: true,
-  sharesIn: 40_000_000n, // 40 Yes shares
-});
+const publicClient = createPublicClient({ chain: bscTestnet, transport: http() });
 
-quote.netCollateralOut; // 19_443_619n -> $19.44 after fees
-quote.fees.totalFee;    // 356_400n    -> $0.36
+async function readPool(market: `0x${string}`): Promise<PoolState> {
+  const read = (functionName: "pot" | "yesShares" | "noShares" | "feeBps") =>
+    publicClient.readContract({ address: market, abi: POOL_MARKET_ABI, functionName });
+  const [pot, yesShares, noShares, feeBps] = await Promise.all([
+    read("pot"),
+    read("yesShares"),
+    read("noShares"),
+    read("feeBps"),
+  ]);
+  return {
+    pot: BigInt(pot),
+    yesShares: BigInt(yesShares),
+    noShares: BigInt(noShares),
+    feeBps: Number(feeBps),
+  };
+}
 ```
 
-## Show the current price
+## 2. Quote a buy
 
 ```ts
-import { getQuotedPrices } from "@tokenonair/sdk";
+import { quotePoolBuy, withSlippage } from "@tokenonair/sdk";
 
-const prices = getQuotedPrices(16_380_000_000n, 25_620_000_000n, 100n);
+// const pool = await readPool(MARKET_ADDRESS);
+const pool = {
+  pot: 150n * 10n ** 18n,
+  yesShares: 106_066_017_177_982_128_660n,
+  noShares: 106_066_017_177_982_128_660n,
+  feeBps: 180,
+};
 
-prices.yesMidE6; // 610_000n -> 61 cents
-prices.yesAskE6; // 620_000n -> what a buyer pays
-prices.yesBidE6; // 600_000n -> what a seller gets
+const amountIn = 5n * 10n ** 18n; // 5 USDT
+const quote = quotePoolBuy(pool, true, amountIn);
+
+quote.payoutIfWins; // 9_380_887_523_283_811_027n -> about 9.38 USDT if Yes wins
+quote.fee;          // 90_000_000_000_000_000n    -> 0.09 USDT, already included
+quote.chanceYesBps; // 5311                       -> Yes moves from 50% to 53%
+
+const minShares = withSlippage(quote.shares); // accept at most 2% fewer shares
 ```
 
-## Work as a builder
+`payoutIfWins` is an estimate. It changes as other people trade, until the market closes. Say so in your app.
 
-`OnAirClient` remembers your slug and custom fee, and adds them to every quote and transaction.
+## 3. Send the buy
+
+The user approves the exact amount, then buys. Both transactions come from their own wallet.
 
 ```ts
-import { OnAirClient } from "@tokenonair/sdk";
+import { erc20Abi } from "viem";
+import { encodeBuilderId, encodePoolBuy, POOL_MARKET_ABI } from "@tokenonair/sdk";
 
-const client = new OnAirClient({
-  builderSlug: "yaba-dev",
-  customFeeBps: 100, // your extra 1%
-  chainId: 84532,    // Base Sepolia
-  contracts: {
-    predictionRouter: "0x0165878A594ca255338adfa4d48449f69242Eb8F",
-  },
+const usdt = await publicClient.readContract({
+  address: MARKET_ADDRESS,
+  abi: POOL_MARKET_ABI,
+  functionName: "collateral",
 });
 
-const quote = client.quoteBuy({
-  yesReserve: 1_000_000_000n,
-  noReserve: 1_000_000_000n,
-  isYes: true,
-  collateralIn: 5_000_000n, // $5
+const approval = await walletClient.writeContract({
+  address: usdt,
+  abi: erc20Abi,
+  functionName: "approve",
+  args: [MARKET_ADDRESS, amountIn],
 });
+await publicClient.waitForTransactionReceipt({ hash: approval });
 
-quote.sharesOut;          // 9_696_494n
-quote.fees.builderAmount; // 90_500n -> you earn about 9 cents
-
-const tx = client.encodeBuyTx({
-  market: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
-  isYes: true,
-  collateralIn: 5_000_000n,
-  minSharesOut: (quote.sharesOut * 99n) / 100n, // allow 1% slippage
-});
-
-tx.to;   // the router address
-tx.data; // calldata for buyOutcome, starts with 0xd607fcb7
+const hash = await walletClient.sendTransaction(
+  encodePoolBuy({
+    market: MARKET_ADDRESS,
+    isYes: true,
+    amountIn,
+    minShares,
+    tipsterId: encodeBuilderId("lagos-footy"), // your handle
+  })
+);
+await publicClient.waitForTransactionReceipt({ hash });
 ```
 
-Send `tx` with any wallet library. The addresses above are examples. Use the router and market addresses for the network you are building on.
+`walletClient` is a viem wallet client with the user's account and the `bscTestnet` chain.
 
-<Callout type="warn" title="Always set a slippage limit">
-Never pass `minSharesOut: 0n`. With no limit, another trade can move the price just before yours and you receive far fewer shares.
+<Callout title="Your handle must be approved">
+Any handle can be sent, but only an approved one earns. If it is not approved the trade still goes through and you receive nothing. See [Get approved](/docs/developers/embed-and-builder-links#get-approved).
 </Callout>
 
-## Share a pick
+<Callout type="warn" title="Always set a limit">
+Never pass `minShares: 0n`. Without a limit, someone else's trade can move the price just before yours and your user gets far fewer shares.
+</Callout>
+
+## 4. Sell
 
 ```ts
-const code = client.createShareableSlip({
-  marketId: "epl-arsenal-chelsea",
-  side: "YES",
-  amountUsdt: 5,
-});
-// "PRED-eyJtIjoiZXBsLWFyc2VuYWwtY2hlbHNlYSIsInMiOiJZIiwiYSI6NSwiYiI6InlhYmEtZGV2In0"
+import { encodePoolSell, quotePoolSell, withSlippage } from "@tokenonair/sdk";
 
-const link = `https://tokenonair.com/slip/${code}`;
+const shares = await publicClient.readContract({
+  address: MARKET_ADDRESS,
+  abi: POOL_MARKET_ABI,
+  functionName: "yesOf",
+  args: [account.address],
+});
+
+const sellQuote = quotePoolSell(await readPool(MARKET_ADDRESS), true, shares);
+
+await walletClient.sendTransaction(
+  encodePoolSell({
+    market: MARKET_ADDRESS,
+    isYes: true,
+    shares,
+    minAmountOut: withSlippage(sellQuote.amountOut),
+    tipsterId: encodeBuilderId("lagos-footy"),
+  })
+);
 ```
 
-## Check a deposit fee
+Selling needs no approval. The USDT goes to the user's wallet.
+
+## 5. Collect after the result
 
 ```ts
-import { calculateCryptoRailFee } from "@tokenonair/sdk";
+import { encodePoolClaim, encodePoolClaimFees } from "@tokenonair/sdk";
 
-calculateCryptoRailFee("bep20", 100);  // 0.05
-calculateCryptoRailFee("trc20", 100);  // 1.5
-calculateCryptoRailFee("trc20", 250);  // 0, deposits of $250 or more are free on TRON
+// The user collects a win, or a refund if the market was cancelled.
+await walletClient.sendTransaction(encodePoolClaim(MARKET_ADDRESS));
+
+// You collect your fees, from the wallet you were approved with, at any time.
+await yourWalletClient.sendTransaction(encodePoolClaimFees(MARKET_ADDRESS));
 ```
 
 ## Next
 
-- [Market math](/docs/developers/math) for every pricing function.
-- [OnAirClient](/docs/developers/client) for every client method.
-- The [playground](/playground) to change the inputs and see the result.
+- [Pool markets](/docs/developers/pool) for every function, the market's life cycle and its errors.
+- [Embed widget and links](/docs/developers/embed-and-builder-links) if you do not need to trade inside your app.
+- The [playground](/playground#pool-quote-buy) to try quotes with your own numbers.

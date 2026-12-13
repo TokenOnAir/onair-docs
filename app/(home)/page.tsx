@@ -6,21 +6,21 @@ const ENTRIES = [
     href: '/docs/guide',
     icon: BookOpen,
     title: 'Using OnAir',
-    body: 'Install the app, add money, buy and sell, withdraw, and invite friends. Written for first-time users, with a screenshot for each step.',
+    body: 'Connect a wallet, buy and sell, collect winnings, and earn as a tipster. Written for first-time users, with screenshots.',
     cta: 'Open the user guide',
   },
   {
     href: '/docs/developers',
     icon: Code2,
     title: 'Developers',
-    body: 'Build on OnAir from your own site, bot or app. Install the SDK, follow the quick start, embed live markets and make links that credit you.',
+    body: 'Bring OnAir markets to your own site, bot or app, and earn 45% of the trading fee on the trades you send.',
     cta: 'Read the developer guide',
   },
   {
-    href: '/docs/developers/math',
+    href: '/docs/developers/pool',
     icon: Package,
     title: 'SDK reference',
-    body: 'Every export of @tokenonair/sdk: quote math, deposit networks, EIP-712 orders, builder links and the client class.',
+    body: 'Pool market quotes, ready-to-send transactions, contract ABIs and links that carry your handle.',
     cta: 'Browse the reference',
   },
 ] as const;
@@ -79,8 +79,8 @@ export default function HomePage() {
         <div>
           <h2 className="text-lg font-semibold">SDK playground</h2>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-fd-muted-foreground">
-            Run the SDK in your browser. Quote a trade, work out a network fee, check an address or build a
-            signed-order payload, and copy the matching code.
+            Run the SDK in your browser. Quote a buy or a sell, make a link with your handle or check an
+            address, and copy the matching code.
           </p>
         </div>
         <Link
@@ -93,8 +93,8 @@ export default function HomePage() {
       </section>
 
       <p className="mt-10 max-w-2xl text-sm leading-relaxed text-fd-muted-foreground">
-        OnAir is in preview. Balances in the app are simulated and no real deposit address is shown. The
-        docs describe the app as it works today and say so wherever a step is a preview.
+        OnAir is a test version. It uses free test USDT on BNB Chain testnet and a practice balance in the
+        app. No real money is used.
       </p>
     </main>
   );

@@ -3,19 +3,110 @@ title: ABIs
 description: The contract ABI fragments exported by the SDK, for use with viem.
 ---
 
-The SDK exports five ABI arrays. Each is a subset of its contract: the functions a front end or relayer needs, not the whole interface. They are declared `as const`, so viem infers argument and return types from them.
+The SDK exports contract ABIs as `as const` arrays, so viem infers argument and return types from them.
+
+## POOL_MARKET_ABI
+
+One [pool market](/docs/developers/pool). These are the parts an app needs.
+
+### Read
+
+| Function | Returns |
+| --- | --- |
+| `question` | The question, as text. |
+| `pot`, `yesShares`, `noShares` | `uint256`. The numbers for a quote. |
+| `chanceYesBps` | The chance of Yes, in basis points. |
+| `feeBps`, `minBuy` | The fee in basis points, and the smallest buy. |
+| `quoteBuy(isYes, amountIn)` | `shares`, `fee` |
+| `quoteSell(isYes, shares)` | `amountOut`, `fee` |
+| `yesOf(address)`, `noOf(address)` | A wallet's shares. |
+| `payoutIfWins(address, yesWins)` | What a wallet would collect for that result, at this moment. |
+| `closeTime`, `reportedAt`, `reviewWindow` | Times in Unix seconds, and a length in seconds. |
+| `seed`, `paused` | The starting pot, and whether trading is stopped. |
+| `reportedOutcome`, `outcome` | The posted result, and the final one. Codes match `POOL_OUTCOMES`. |
+| `evidence` | The link to the source of the result. |
+| `owed(address)` | Fees waiting for a tipster or market maker. |
+| `claimed(address)` | Whether a wallet has collected. |
+| `collateral` | The USDT address. |
+| `marketMaker`, `makerShareBps` | Who funds the market, and their share of the fee. |
+
+### Write
+
+| Function | SDK encoder |
+| --- | --- |
+| `buy(isYes, amountIn, minSharesOut, tipsterId)` | [`encodePoolBuy`](/docs/developers/pool#encodepoolbuy) |
+| `sell(isYes, shares, minAmountOut, tipsterId)` | [`encodePoolSell`](/docs/developers/pool#encodepoolsell) |
+| `claim()` | [`encodePoolClaim`](/docs/developers/pool#encodepoolclaim) |
+| `claimFees()` | [`encodePoolClaimFees`](/docs/developers/pool#encodepoolclaimfees) |
+| `open(seed, initialYesBps)` | [`encodePoolOpen`](/docs/developers/pool#encodepoolopen) |
+
+### Events
+
+| Event | Fields |
+| --- | --- |
+| `Opened` | `seeder`, `seed`, `initialYesBps` |
+| `Bought` | `buyer`, `isYes`, `tipsterId`, `amountIn`, `shares`, `fee` |
+| `Sold` | `seller`, `isYes`, `tipsterId`, `shares`, `amountOut`, `fee` |
+| `Reported` | `outcome`, `evidence`, `finalAt` |
+| `Claimed` | `holder`, `payout` |
+
+## POOL_LAUNCHER_ABI
+
+The list of markets.
+
+| Function | Returns |
+| --- | --- |
+| `marketCount` | How many markets there are. |
+| `marketAt(index)` | The address of one market. |
+| `isMarket(address)` | `true` for a real OnAir market. Check this before you send a trade to an address from a link. |
+| `collateral` | The USDT address. |
+
+The event `MarketCreated` carries `market`, `marketMaker`, `makerShareBps`, `closeTime`, `question` and `sourceUrl`.
+
+### Example: list the markets
 
 ```ts
-import {
-  PREDICTION_ROUTER_ABI,
-  BUILDER_REGISTRY_ABI,
-  FEE_DISTRIBUTOR_ABI,
-  OJA_MARKET_ABI,
-  MARKET_FACTORY_ABI,
-} from "@tokenonair/sdk";
+import { createPublicClient, http } from "viem";
+import { bscTestnet } from "viem/chains";
+import { POOL_LAUNCHER_ABI, POOL_MARKET_ABI } from "@tokenonair/sdk";
+
+const publicClient = createPublicClient({ chain: bscTestnet, transport: http() });
+const launcher = { address: LAUNCHER_ADDRESS, abi: POOL_LAUNCHER_ABI } as const;
+
+const count = await publicClient.readContract({ ...launcher, functionName: "marketCount" });
+
+for (let i = 0n; i < count; i++) {
+  const address = await publicClient.readContract({ ...launcher, functionName: "marketAt", args: [i] });
+  const question = await publicClient.readContract({ address, abi: POOL_MARKET_ABI, functionName: "question" });
+  console.log(address, question);
+}
 ```
 
-## PREDICTION_ROUTER_ABI
+`LAUNCHER_ADDRESS` will be listed under [Status](/docs/developers#status).
+
+## TIPSTER_REGISTRY_ABI
+
+| Function | Returns |
+| --- | --- |
+| `isActiveBuilder(builderId)` | `true` when the handle is approved and earning. |
+| `getBuilder(builderId)` | The owner and payout wallet of a handle. |
+
+```ts
+import { TIPSTER_REGISTRY_ABI, encodeBuilderId } from "@tokenonair/sdk";
+
+const earning = await publicClient.readContract({
+  address: REGISTRY_ADDRESS,
+  abi: TIPSTER_REGISTRY_ABI,
+  functionName: "isActiveBuilder",
+  args: [encodeBuilderId("lagos-footy")],
+});
+```
+
+## Older order-book ABIs
+
+These belong to the [older order-book API](/docs/developers/client). Each is a subset of its contract.
+
+### PREDICTION_ROUTER_ABI
 
 | Function | Kind | Arguments | Returns |
 | --- | --- | --- | --- |
@@ -33,14 +124,14 @@ import {
 
 The client has encoders for `buyOutcome`, `sellOutcome`, `buyOutcomeWithSig` and `sellOutcomeWithSig`. For the permit and batch variants, encode the call yourself with this ABI.
 
-## BUILDER_REGISTRY_ABI
+### BUILDER_REGISTRY_ABI
 
 | Function | Kind | Arguments | Returns |
 | --- | --- | --- | --- |
 | `registerBuilder` | write | `builderId`, `payout`, `customFeeBps`, `metadataURI` | nothing |
 | `getBuilder` | view | `builderId` | A tuple: `owner`, `payout`, `customFeeBps`, `active`, `registeredAt`, `metadataURI` |
 
-## FEE_DISTRIBUTOR_ABI
+### FEE_DISTRIBUTOR_ABI
 
 | Function | Kind | Arguments | Returns |
 | --- | --- | --- | --- |
@@ -49,7 +140,7 @@ The client has encoders for `buyOutcome`, `sellOutcome`, `buyOutcomeWithSig` and
 | `totalFeesByBuilder` | view | `builderId` | `uint256` |
 | `claim` | write | none | `amount` |
 
-## OJA_MARKET_ABI
+### OJA_MARKET_ABI
 
 | Function | Kind | Arguments | Returns |
 | --- | --- | --- | --- |
@@ -61,7 +152,7 @@ The client has encoders for `buyOutcome`, `sellOutcome`, `buyOutcomeWithSig` and
 
 To price a trade on chain, call the market's own `quoteBuy`.
 
-## MARKET_FACTORY_ABI
+### MARKET_FACTORY_ABI
 
 | Function | Kind | Arguments | Returns |
 | --- | --- | --- | --- |
@@ -70,35 +161,3 @@ To price a trade on chain, call the market's own `quoteBuy`.
 | `createMarketWithPricing` | write | `question`, `category`, `closeTime`, `seedLiquidity`, `initialYesBps`, `spreadBps_` | `marketAddress` |
 | `setMarketSpread` | write | `market`, `spreadBps_` | nothing |
 | `getMarkets` | view | none | `address[]` |
-
-## Example: read with viem
-
-```ts
-import { createPublicClient, http } from "viem";
-import { baseSepolia } from "viem/chains";
-import { FEE_DISTRIBUTOR_ABI, encodeBuilderId } from "@tokenonair/sdk";
-
-const publicClient = createPublicClient({ chain: baseSepolia, transport: http() });
-
-const fees = await publicClient.readContract({
-  address: FEE_DISTRIBUTOR_ADDRESS,
-  abi: FEE_DISTRIBUTOR_ABI,
-  functionName: "totalFeesByBuilder",
-  args: [encodeBuilderId("lagos-footy-bot")],
-});
-```
-
-`FEE_DISTRIBUTOR_ADDRESS` is the fee distributor's address on the network you are building on.
-
-## Example: encode a call the client does not cover
-
-```ts
-import { encodeFunctionData } from "viem";
-import { PREDICTION_ROUTER_ABI } from "@tokenonair/sdk";
-
-const data = encodeFunctionData({
-  abi: PREDICTION_ROUTER_ABI,
-  functionName: "cancelNonce",
-  args: [],
-});
-```
