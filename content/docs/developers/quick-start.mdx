@@ -65,7 +65,7 @@ The user approves the exact amount, then buys. Both transactions come from their
 
 ```ts
 import { erc20Abi } from "viem";
-import { encodeBuilderId, encodePoolBuy, POOL_MARKET_ABI } from "@tokenonair/sdk";
+import { encodeBuilderId, encodePoolBuy, POOL_MARKET_ABI, walletHandle } from "@tokenonair/sdk";
 
 const usdt = await publicClient.readContract({
   address: MARKET_ADDRESS,
@@ -87,7 +87,7 @@ const hash = await walletClient.sendTransaction(
     isYes: true,
     amountIn,
     minShares,
-    tipsterId: encodeBuilderId("lagos-footy"), // your handle
+    tipsterId: encodeBuilderId(walletHandle(YOUR_WALLET)), // pays you
   })
 );
 await publicClient.waitForTransactionReceipt({ hash });
@@ -95,8 +95,8 @@ await publicClient.waitForTransactionReceipt({ hash });
 
 `walletClient` is a viem wallet client with the user's account and the `bscTestnet` chain.
 
-<Callout title="Your handle must be approved">
-Any handle can be sent, but only an approved one earns. If it is not approved the trade still goes through and you receive nothing. See [Get approved](/docs/developers/embed-and-builder-links#get-approved).
+<Callout title="Use your wallet's handle">
+Get it with [`walletHandle`](/docs/developers/builder#wallethandle) or from the Earn tab. A name you make up belongs to no wallet, so the trade goes through but nobody earns. See [Get your handle](/docs/developers/embed-and-builder-links#get-your-handle).
 </Callout>
 
 <Callout type="warn" title="Always set a limit">
@@ -123,7 +123,7 @@ await walletClient.sendTransaction(
     isYes: true,
     shares,
     minAmountOut: withSlippage(sellQuote.amountOut),
-    tipsterId: encodeBuilderId("lagos-footy"),
+    tipsterId: encodeBuilderId(walletHandle(YOUR_WALLET)),
   })
 );
 ```
@@ -135,10 +135,12 @@ Selling needs no approval. The USDT goes to the user's wallet.
 ```ts
 import { encodePoolClaim, encodePoolClaimFees } from "@tokenonair/sdk";
 
+// OnAir sends wins, refunds and fees to everyone automatically. These collect them sooner.
+
 // The user collects a win, or a refund if the market was cancelled.
 await walletClient.sendTransaction(encodePoolClaim(MARKET_ADDRESS));
 
-// You collect your fees, from the wallet you were approved with, at any time.
+// Your fees, from the wallet in your handle, at any time.
 await yourWalletClient.sendTransaction(encodePoolClaimFees(MARKET_ADDRESS));
 ```
 

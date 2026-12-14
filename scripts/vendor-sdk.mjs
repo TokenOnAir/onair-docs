@@ -6,7 +6,7 @@
  *   SDK_DIR=/path/to/monorepo/packages/sdk pnpm vendor:sdk
  *
  * Files are copied as they are, with one mechanical change: relative import
- * specifiers lose their ".js" suffix ("./math.js" becomes "./math") so the
+ * specifiers lose their ".js" suffix ("./pool.js" becomes "./pool") so the
  * Next.js bundler resolves the TypeScript sources directly.
  */
 import { createHash } from "node:crypto";

@@ -3,9 +3,10 @@ import { POOL_MARKET_ABI } from "./poolAbis";
 
 /** Shared fee settings for pool markets. The trading fee itself is read from each market. */
 export const POOL_FEE_BPS = 180;
-/** Share of the trading fee paid to the approved tipster who brought the trade. */
+/** Share of the trading fee paid to the tipster who brought the trade. */
 export const TIPSTER_SHARE_BPS = 4500;
-export const MAX_MAKER_SHARE_BPS = 3000;
+/** Share of the trading fee split among everyone who added money to the pot. */
+export const MAKER_SHARE_BPS = 3000;
 
 const BPS = 10_000n;
 const ZERO_BYTES32 = `0x${"0".repeat(64)}` as const;
@@ -135,11 +136,22 @@ export function encodePoolSell(p: {
   };
 }
 
-/** Funds the starting pot. Only the market's named market maker can send this, once. */
+/** Puts in the starting pot. Only the operator can send this, once. */
 export function encodePoolOpen(p: { market: `0x${string}`; seed: bigint; initialYesBps: number }): TxRequest {
   return {
     to: p.market,
     data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "open", args: [p.seed, p.initialYesBps] }),
+  };
+}
+
+/**
+ * Adds money to the pot for a share of the trading fees. It buys both sides at the current chance and stays until the
+ * result. Pass the chance you showed the user (see poolChanceYesBps): the market refuses if it has moved over 2 points.
+ */
+export function encodePoolAdd(p: { market: `0x${string}`; amount: bigint; chanceYesBps: number }): TxRequest {
+  return {
+    to: p.market,
+    data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "addToPot", args: [p.amount, BigInt(p.chanceYesBps)] }),
   };
 }
 
@@ -153,7 +165,7 @@ export function encodePoolClaimFees(market: `0x${string}`): TxRequest {
   return { to: market, data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "claimFees" }) };
 }
 
-/** The most a market maker can lose from the starting pot, in basis points of what they put in. */
+/** The most someone who adds to the pot at this chance can lose, in basis points of what they add. Fees earned come on top. */
 export function maxMakerLossBps(initialYesBps: number): number {
   const p = Math.min(initialYesBps, 10_000 - initialYesBps) / 10_000;
   return Math.ceil((1 - Math.sqrt(p)) * 10_000);

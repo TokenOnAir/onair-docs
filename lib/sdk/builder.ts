@@ -1,16 +1,34 @@
-import { getAddress, isAddress, keccak256, toBytes } from "viem";
+import { getAddress, isAddress, keccak256, pad, toBytes } from "viem";
 import type { PredictionSlip } from "./types";
 
 /**
- * Deterministically converts a human-readable builder slug (e.g. "lagos-footy-bot")
- * into the on-chain bytes32 builderId used by BuilderRegistry and PredictionRouter.
+ * Deterministically converts a human-readable builder slug (e.g. "lagos-footy-bot") or walletHandle
+ * into the on-chain bytes32 builderId used by BuilderRegistry, TradePoolMarket and LiveRounds.
  */
 export function encodeBuilderId(slug: string): `0x${string}` {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) {
     throw new Error("Builder slug cannot be empty");
   }
-  return keccak256(toBytes(normalized));
+  const wallet = walletFromHandle(normalized);
+  return wallet ? pad(wallet.toLowerCase() as `0x${string}`, { size: 32 }) : keccak256(toBytes(normalized));
+}
+
+/**
+ * The handle of a wallet that never signed up, such as "w2c8n…" (32 letters and digits). It works anywhere a handle
+ * does, and the fees it earns go straight to the wallet.
+ */
+export function walletHandle(address: string): string {
+  return `w${BigInt(getAddress(address)).toString(36).padStart(31, "0")}`;
+}
+
+/** The wallet behind a handle made by walletHandle, or null for an ordinary handle. */
+export function walletFromHandle(handle: string): `0x${string}` | null {
+  if (!/^w[0-9a-z]{31}$/.test(handle)) return null;
+  let value = 0n;
+  for (const c of handle.slice(1)) value = value * 36n + BigInt(parseInt(c, 36));
+  if (value === 0n || value >= 1n << 160n) return null;
+  return getAddress(`0x${value.toString(16).padStart(40, "0")}`);
 }
 
 function toBase64Url(input: string): string {

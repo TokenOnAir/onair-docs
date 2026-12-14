@@ -1,6 +1,6 @@
 ---
 title: Pool markets
-description: Quote, buy, sell, fund and collect in OnAir pool markets on BNB Chain.
+description: Quote, buy, sell, add to the pot and collect in OnAir pool markets on BNB Chain.
 ---
 
 A pool market has one pot of USDT and two kinds of shares, Yes and No. When the result is final, the winning side shares the whole pot. People can sell back to the pot until the market closes.
@@ -17,6 +17,7 @@ import {
   withSlippage,
   encodePoolBuy,
   encodePoolSell,
+  encodePoolAdd,
   encodePoolOpen,
   encodePoolClaim,
   encodePoolClaimFees,
@@ -156,7 +157,7 @@ const tx = encodePoolBuy({
   isYes: true,
   amountIn: 5n * 10n ** 18n,
   minShares: 6_700_332_964_660_671_825n,
-  tipsterId: encodeBuilderId("lagos-footy"),
+  tipsterId: encodeBuilderId(walletHandle(YOUR_WALLET)),
 });
 
 tx.to;                // "0x4444444444444444444444444444444444444444"
@@ -190,7 +191,7 @@ tx.data.slice(0, 10); // "0x33de42f1"
 
 ## encodePoolClaim
 
-Collects a win, or a refund if the market was cancelled. It works once for each wallet, after the result is final.
+Collects a win, or a refund if the market was cancelled. OnAir sends these automatically, so you only need this to collect sooner. It works once for each wallet, after the result is final.
 
 ```ts
 function encodePoolClaim(market: `0x${string}`): { to: `0x${string}`; data: `0x${string}` };
@@ -202,7 +203,7 @@ encodePoolClaim("0x4444444444444444444444444444444444444444").data; // "0x4e71d9
 
 ## encodePoolClaimFees
 
-Collects the fees a tipster or market maker has earned in one market. It can be sent at any time, and again when more fees build up. Read the amount waiting with `owed(address)`.
+Collects the fees a tipster or market maker has earned in one market. OnAir sends them automatically once they reach $1, or when the market ends. It can be sent at any time, and again when more fees build up. Read the amount waiting with `owed(address)`.
 
 ```ts
 function encodePoolClaimFees(market: `0x${string}`): { to: `0x${string}`; data: `0x${string}` };
@@ -212,9 +213,31 @@ function encodePoolClaimFees(market: `0x${string}`): { to: `0x${string}`; data: 
 encodePoolClaimFees("0x4444444444444444444444444444444444444444").data; // "0xd294f093"
 ```
 
+## encodePoolAdd
+
+Adds money to the pot of an open market, for a share of the trading fees. Anyone can send it. The money buys both sides at the current chance and stays until the result. See [Add to a pot](/docs/guide/market-makers).
+
+```ts
+function encodePoolAdd(p: {
+  market: `0x${string}`;
+  amount: bigint;
+  chanceYesBps: number;
+}): { to: `0x${string}`; data: `0x${string}` };
+```
+
+`chanceYesBps` is the chance you showed the user, from [`poolChanceYesBps`](#poolchanceyesbps). If it has moved more than 2 points, the contract refuses. The user approves `amount` of USDT for the market first.
+
+```ts
+encodePoolAdd({
+  market: "0x4444444444444444444444444444444444444444",
+  amount: 50n * 10n ** 18n,
+  chanceYesBps: 5000,
+}).data.slice(0, 10); // "0xf0a1b826"
+```
+
 ## encodePoolOpen
 
-Adds the starting pot and opens trading. Only the [market maker](/docs/guide/market-makers) chosen for that market can send it, once. They must approve the USDT first.
+Puts in the starting pot and opens trading. Only OnAir can send it.
 
 ```ts
 function encodePoolOpen(p: {
@@ -224,19 +247,9 @@ function encodePoolOpen(p: {
 }): { to: `0x${string}`; data: `0x${string}` };
 ```
 
-`initialYesBps` is the opening chance of Yes, from 500 to 9500.
-
-```ts
-encodePoolOpen({
-  market: "0x4444444444444444444444444444444444444444",
-  seed: 150n * 10n ** 18n,
-  initialYesBps: 5000,
-}).data.slice(0, 10); // "0xd0a42afa"
-```
-
 ## maxMakerLossBps
 
-The most a market maker can lose, in basis points of the pot they add.
+The most someone who adds to the pot at this chance can lose, in basis points of what they add.
 
 ```ts
 function maxMakerLossBps(initialYesBps: number): number;
@@ -251,13 +264,13 @@ maxMakerLossBps(2000); // 5528 -> 55.28%
 
 | Stage | How to detect it | What works |
 | --- | --- | --- |
-| Waiting for a pot | `seed` is `0` | `open` |
-| Trading | `seed` is above `0`, `reportedAt` is `0` and the time is before `closeTime` | `buy`, `sell` |
+| Waiting for a pot | `totalAdded` is `0` | `open` |
+| Trading | `totalAdded` is above `0`, `reportedAt` is `0` and the time is before `closeTime` | `buy`, `sell`, `addToPot` |
 | Closed | The time is at or after `closeTime`, and `reportedAt` and `outcome()` are `0` | Nothing to trade |
 | Result posted | `reportedAt` is above `0` and `outcome()` is `0` | Wait until `reportedAt + reviewWindow`. `reportedOutcome` and `evidence` hold the result and its source. The result can still be corrected, until 7 days after `firstReportedAt`. |
 | Final | `outcome()` is above `0` | `claim` |
 
-`claimFees` works at every stage.
+`claimFees` and `payFees` work at every stage.
 
 Outcome codes match `POOL_OUTCOMES`: `0` unresolved, `1` Yes, `2` No, `3` cancelled. In a cancelled market the pot is returned in proportion to what each person put in. The same happens if no result is posted within 7 days of closing.
 
@@ -282,8 +295,8 @@ Outcome codes match `POOL_OUTCOMES`: `0` unresolved, `1` Yes, `2` No, `3` cancel
 
 | Part | Share of the 1.8% fee | For every $100 traded |
 | --- | --- | --- |
-| Approved tipster | 45% | $0.81 |
-| Market maker | Up to 30%, fixed for each market | Up to $0.54 |
+| Tipster | 45% | $0.81 |
+| Everyone with money in the pot, shared | 30% | $0.54 |
 | OnAir | The rest | |
 
 Read the fee from the market with `feeBps`. Do not hard-code it.

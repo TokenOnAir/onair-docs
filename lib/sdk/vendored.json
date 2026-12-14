@@ -2,15 +2,10 @@
   "package": "@tokenonair/sdk",
   "version": "0.1.0",
   "files": {
-    "abis.ts": "3b18e6566331e08a",
-    "builder.ts": "d56a8d9ce6081f14",
-    "client.ts": "48815aab54e30166",
-    "eip712.ts": "7b45cf5eb4851c94",
-    "index.ts": "c61e0386c0e1d0ed",
-    "math.ts": "59d108071108fa4e",
-    "pool.ts": "672df1c571425239",
-    "poolAbis.ts": "2ceebf9e24f2e500",
-    "ramp.ts": "a1d3914a27c18128",
-    "types.ts": "653fbd4f4ae1d830"
+    "builder.ts": "b633d614a93b9e20",
+    "index.ts": "cf11460defe4fb8e",
+    "pool.ts": "79da330617ee0ddd",
+    "poolAbis.ts": "0ff5531e4d46810d",
+    "types.ts": "4be9740c6aef4122"
   }
 }

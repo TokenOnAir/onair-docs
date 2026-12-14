@@ -6,7 +6,7 @@ description: Requirements, how to import the SDK, the units it uses and how it r
 ## Get the package
 
 <Callout title="Not on npm yet">
-`@tokenonair/sdk` has not been published to the public npm registry yet. Until it is, you can run every function in the [playground](/playground) and copy the matching code.
+`@tokenonair/sdk` has not been published to the public npm registry yet. Until it is, you can run every function in the [playground](/playground) and copy the matching code, or build from the [`onair-sdk` repository](https://github.com/TokenOnAir/onair-sdk).
 </Callout>
 
 Once you have the package, it has one dependency, `viem` version 2.
@@ -26,16 +26,13 @@ import { encodePoolBuy, quotePoolBuy } from "@tokenonair/sdk";
 
 ## Units
 
-Read this before you call anything. Pool markets and the older functions use different units.
-
-### Pool markets
-
 USDT on BNB Chain has **18 decimals**.
 
 | Quantity | Type | Unit |
 | --- | --- | --- |
 | USDT amounts and shares | `bigint` | 1 USDT or 1 share is `10n ** 18n`. |
 | Values ending in `Bps` | `number` | Basis points. 5000 is 50%. |
+| `amountUsdt` in [`PredictionSlip`](/docs/developers/types#predictionslip) | `number` | Whole dollars, rounded to two decimals. |
 
 Use viem to convert:
 
@@ -46,21 +43,13 @@ parseUnits("5", 18);                        // 5_000_000_000_000_000_000n
 formatUnits(9_380_887_523_283_811_027n, 18); // "9.380887523283811027"
 ```
 
-### Older functions
-
-| Quantity | Type | Unit |
-| --- | --- | --- |
-| USDT amounts and shares in `quoteBuy`, `quoteSell` and `OnAirClient` | `bigint` | 6 decimals. `5_000_000n` is $5. |
-| Prices ending in `E6` | `bigint` | Millionths of a dollar. `610_000n` is 61 cents. |
-| Amounts ending in `Usd` or `Usdt` in the deposit rail and slip functions | `number` | Whole dollars. |
-
-<Callout type="warn" title="Do not mix them">
-Passing a 6-decimal amount to a pool market sends a trade worth almost nothing. It fails with `BelowMinimum`.
+<Callout type="warn" title="Do not pass 6-decimal amounts">
+BNB Chain USDT uses 18 decimals, not 6. Passing a 6-decimal amount sends a trade worth almost nothing and fails with `BelowMinimum`.
 </Callout>
 
 ## Errors
 
-The quote and encoding functions throw when an input is out of range. `decodeSlipCode` and `normalizeEvmAddress` return `null` instead, because their input comes from users and links. Each reference page lists the messages.
+The quote and encoding functions throw when an input is out of range. `decodeSlipCode`, `walletFromHandle` and `normalizeEvmAddress` return `null` instead, because their input comes from users and links. Each reference page lists the messages.
 
 ## Next
 

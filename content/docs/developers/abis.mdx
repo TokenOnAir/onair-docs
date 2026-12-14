@@ -22,13 +22,13 @@ One [pool market](/docs/developers/pool). These are the parts an app needs.
 | `yesOf(address)`, `noOf(address)` | A wallet's shares. |
 | `payoutIfWins(address, yesWins)` | What a wallet would collect for that result, at this moment. |
 | `closeTime`, `firstReportedAt`, `reportedAt`, `reviewWindow` | Times in Unix seconds, and a length in seconds. |
-| `seed`, `paused` | The starting pot, and whether trading is stopped. |
+| `totalAdded`, `paused` | All money added to the pot by OnAir and market makers, and whether trading is stopped. |
 | `reportedOutcome`, `outcome` | The posted result, and the final one. Codes match `POOL_OUTCOMES`. |
 | `evidence` | The link to the source of the result. |
 | `owed(address)` | Fees waiting for a tipster or market maker. |
 | `claimed(address)` | Whether a wallet has collected. |
 | `collateral` | The USDT address. |
-| `marketMaker`, `makerShareBps` | Who funds the market, and their share of the fee. |
+| `makers(address)` | What a wallet has added to the pot, and the shares it got for that. |
 
 ### Write
 
@@ -38,17 +38,21 @@ One [pool market](/docs/developers/pool). These are the parts an app needs.
 | `sell(isYes, shares, minAmountOut, tipsterId)` | [`encodePoolSell`](/docs/developers/pool#encodepoolsell) |
 | `claim()` | [`encodePoolClaim`](/docs/developers/pool#encodepoolclaim) |
 | `claimFees()` | [`encodePoolClaimFees`](/docs/developers/pool#encodepoolclaimfees) |
-| `open(seed, initialYesBps)` | [`encodePoolOpen`](/docs/developers/pool#encodepoolopen) |
+| `payFees(address[])` | None. Sends several wallets their fees. Anyone can call it. |
+| `addToPot(amount, expectedYesBps)` | [`encodePoolAdd`](/docs/developers/pool#encodepooladd) |
+| `open(amount, initialYesBps)` | [`encodePoolOpen`](/docs/developers/pool#encodepoolopen) |
 
 ### Events
 
 | Event | Fields |
 | --- | --- |
-| `Opened` | `seeder`, `seed`, `initialYesBps` |
+| `Opened` | `maker`, `amount`, `initialYesBps` |
+| `PotAdded` | `maker`, `amount`, `yesShares`, `noShares` |
 | `Bought` | `buyer`, `isYes`, `tipsterId`, `amountIn`, `shares`, `fee` |
 | `Sold` | `seller`, `isYes`, `tipsterId`, `shares`, `amountOut`, `fee` |
 | `Reported` | `outcome`, `evidence`, `finalAt` |
 | `Claimed` | `holder`, `payout` |
+| `FeesCollected` | `who`, `amount` |
 
 ## POOL_LAUNCHER_ABI
 
@@ -61,7 +65,7 @@ The list of markets.
 | `isMarket(address)` | `true` for a real OnAir market. Check this before you send a trade to an address from a link. |
 | `collateral` | The USDT address. |
 
-The event `MarketCreated` carries `market`, `marketMaker`, `makerShareBps`, `closeTime`, `question` and `sourceUrl`.
+The event `MarketCreated` carries `market`, `closeTime`, `question` and `sourceUrl`.
 
 ### Example: list the markets
 
@@ -88,76 +92,16 @@ for (let i = 0n; i < count; i++) {
 
 | Function | Returns |
 | --- | --- |
-| `isActiveBuilder(builderId)` | `true` when the handle is approved and earning. |
+| `isActiveBuilder(builderId)` | `true` when the handle earns. A wallet's own handle always does, unless OnAir blocked it. |
 | `getBuilder(builderId)` | The owner and payout wallet of a handle. |
 
 ```ts
-import { TIPSTER_REGISTRY_ABI, encodeBuilderId } from "@tokenonair/sdk";
+import { TIPSTER_REGISTRY_ABI, encodeBuilderId, walletHandle } from "@tokenonair/sdk";
 
 const earning = await publicClient.readContract({
   address: REGISTRY_ADDRESS,
   abi: TIPSTER_REGISTRY_ABI,
   functionName: "isActiveBuilder",
-  args: [encodeBuilderId("lagos-footy")],
+  args: [encodeBuilderId(walletHandle(YOUR_WALLET))],
 });
 ```
-
-## Older order-book ABIs
-
-These belong to the [older order-book API](/docs/developers/client). Each is a subset of its contract.
-
-### PREDICTION_ROUTER_ABI
-
-| Function | Kind | Arguments | Returns |
-| --- | --- | --- | --- |
-| `nonces` | view | `trader` | `uint256` |
-| `domainSeparator` | view | none | `bytes32` |
-| `cancelNonce` | write | none | `newNonce` |
-| `buyOutcome` | write | `market`, `isYes`, `collateralIn`, `minSharesOut`, `builderId` | `sharesOut` |
-| `sellOutcome` | write | `market`, `isYes`, `sharesIn`, `minCollateralOut`, `builderId` | `netCollateralOut` |
-| `buyOutcomeWithSig` | write | `order`, `relayerFee`, `feeRecipient`, `signature` | `sharesOut` |
-| `buyOutcomeWithPermitAndSig` | write | `order`, `relayerFee`, `feeRecipient`, `permitData`, `signature` | `sharesOut` |
-| `batchBuyWithSig` | write | `orders`, `relayerFees`, `feeRecipient`, `signatures` | `sharesOutList` |
-| `sellOutcomeWithSig` | write | `order`, `relayerFee`, `feeRecipient`, `signature` | `netToTrader` |
-
-`order` is a [`BuyOrderMessage`](/docs/developers/types#buyordermessage) or [`SellOrderMessage`](/docs/developers/types#sellordermessage). `permitData` is a [`PermitDataMessage`](/docs/developers/types#permitdatamessage).
-
-The client has encoders for `buyOutcome`, `sellOutcome`, `buyOutcomeWithSig` and `sellOutcomeWithSig`. For the permit and batch variants, encode the call yourself with this ABI.
-
-### BUILDER_REGISTRY_ABI
-
-| Function | Kind | Arguments | Returns |
-| --- | --- | --- | --- |
-| `registerBuilder` | write | `builderId`, `payout`, `customFeeBps`, `metadataURI` | nothing |
-| `getBuilder` | view | `builderId` | A tuple: `owner`, `payout`, `customFeeBps`, `active`, `registeredAt`, `metadataURI` |
-
-### FEE_DISTRIBUTOR_ABI
-
-| Function | Kind | Arguments | Returns |
-| --- | --- | --- | --- |
-| `claimable` | view | `account` | `uint256` |
-| `totalVolumeByBuilder` | view | `builderId` | `uint256` |
-| `totalFeesByBuilder` | view | `builderId` | `uint256` |
-| `claim` | write | none | `amount` |
-
-### OJA_MARKET_ABI
-
-| Function | Kind | Arguments | Returns |
-| --- | --- | --- | --- |
-| `spreadBps` | view | none | `uint16` |
-| `getPrices` | view | none | `yesPriceE6`, `noPriceE6` |
-| `getQuotePrices` | view | none | `yesMidE6`, `yesAskE6`, `yesBidE6`, `noMidE6`, `noAskE6`, `noBidE6` |
-| `quoteBuy` | view | `isYes`, `collateralIn`, `builderId` | `sharesOut`, `totalFee`, `builderFee`, `customFee`, `lpSpread` |
-| `redeem` | write | none | `payout` |
-
-To price a trade on chain, call the market's own `quoteBuy`.
-
-### MARKET_FACTORY_ABI
-
-| Function | Kind | Arguments | Returns |
-| --- | --- | --- | --- |
-| `defaultSpreadBps` | view | none | `uint16` |
-| `createMarket` | write | `question`, `category`, `closeTime`, `seedLiquidity` | `marketAddress` |
-| `createMarketWithPricing` | write | `question`, `category`, `closeTime`, `seedLiquidity`, `initialYesBps`, `spreadBps_` | `marketAddress` |
-| `setMarketSpread` | write | `market`, `spreadBps_` | nothing |
-| `getMarkets` | view | none | `address[]` |

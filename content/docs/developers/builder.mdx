@@ -5,6 +5,8 @@ description: Builder IDs, shareable slip codes, EVM address checks and safe disp
 
 ```ts
 import {
+  walletHandle,
+  walletFromHandle,
   encodeBuilderId,
   isValidBuilderSlug,
   BUILDER_SLUG_PATTERN,
@@ -15,6 +17,35 @@ import {
 } from "@tokenonair/sdk";
 ```
 
+## walletHandle
+
+The handle of a wallet. It works in links, slips and the widget, and the fees it earns go to that wallet. Nobody has to register.
+
+```ts
+function walletHandle(address: string): string;
+```
+
+It throws when the address is not valid.
+
+```ts
+walletHandle("0x2222222222222222222222222222222222222222");
+// "w3zjcnsulzhrrk7vsk4u2sqzou82tbmq"
+```
+
+## walletFromHandle
+
+The wallet behind a handle, or `null` when the handle was not made by `walletHandle`.
+
+```ts
+function walletFromHandle(handle: string): `0x${string}` | null;
+```
+
+```ts
+walletFromHandle("w3zjcnsulzhrrk7vsk4u2sqzou82tbmq");
+// "0x2222222222222222222222222222222222222222"
+walletFromHandle("lagos-footy-bot"); // null
+```
+
 ## encodeBuilderId
 
 Turns your handle into the 32-byte ID the contracts use. Pass it as `tipsterId` to [`encodePoolBuy`](/docs/developers/pool#encodepoolbuy) and `encodePoolSell`.
@@ -23,7 +54,7 @@ Turns your handle into the 32-byte ID the contracts use. Pass it as `tipsterId` 
 function encodeBuilderId(slug: string): `0x${string}`;
 ```
 
-The slug is trimmed and lowercased, then hashed with keccak-256. The function does not check the slug against the slug rule. Call [`isValidBuilderSlug`](#isvalidbuilderslug) first if the slug comes from a user.
+The slug is trimmed and lowercased. A handle from [`walletHandle`](#wallethandle) becomes the wallet's address as 32 bytes. Any other slug is hashed with keccak-256, and earns only if that ID is registered in the tipster registry. The function does not check the slug against the slug rule. Call [`isValidBuilderSlug`](#isvalidbuilderslug) first if the slug comes from a user.
 
 ### Errors
 

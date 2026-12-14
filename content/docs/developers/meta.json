@@ -12,11 +12,6 @@
     "pool",
     "builder",
     "abis",
-    "types",
-    "ramp",
-    "---Older order-book API---",
-    "client",
-    "math",
-    "eip712"
+    "types"
   ]
 }

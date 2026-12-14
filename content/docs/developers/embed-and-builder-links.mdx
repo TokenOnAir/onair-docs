@@ -1,53 +1,31 @@
 ---
 title: Embed widget and links
-description: Show OnAir markets on your own site, build links that carry your handle, and get approved to earn.
+description: Show OnAir markets on your own site, build links that carry your code, and earn without signing up.
 ---
 
-You do not need the SDK to bring people to OnAir. An iframe or a link is enough. Both carry your **handle**, a short name that gives you credit for trades.
+You do not need the SDK to bring people to OnAir. An iframe or a link is enough. Both carry your **handle**, a short code that gives you credit for trades.
 
-## Get approved
+## Get your handle
 
-Only approved handles earn. Apply once on the **Earn** tab at [tokenonair.com](https://tokenonair.com):
+Every wallet has one. There is nothing to apply for.
 
-<Steps>
-<Step>
+- Connect the wallet you want to be paid in on the **Earn** tab at [tokenonair.com](https://tokenonair.com). Your handle is the part of your link after `?ref=`.
+- Or make it in code with [`walletHandle`](/docs/developers/builder#wallethandle).
 
-### Connect the wallet you want to be paid in
+```ts
+import { walletHandle } from "@tokenonair/sdk";
 
-Fees can only be collected from this wallet.
+walletHandle("0x2222222222222222222222222222222222222222");
+// "w3zjcnsulzhrrk7vsk4u2sqzou82tbmq"
+```
 
-</Step>
-<Step>
+You earn 45% of the trading fee, which is **$0.81 for every $100** traded in pool markets. The rate in an existing market never changes. You earn nothing on trades from your own wallet.
 
-### Choose a handle and add a contact
-
-Then read the [terms](https://tokenonair.com/terms#tipsters) and sign the free message.
-
-</Step>
-<Step>
-
-### Wait for the answer
-
-We check applications one by one. The Earn tab shows the result.
-
-</Step>
-</Steps>
-
-You then earn 45% of the trading fee, which is **$0.81 for every $100** traded in pool markets. The rate in an existing market never changes. You earn nothing on trades from your own wallet, and nothing on trades made before you were approved.
+<Callout type="warn" title="Do not make up a handle">
+A name you invent belongs to no wallet, so nobody is paid for it. Use the handle of your wallet.
+</Callout>
 
 Fees are paid in test USDT while OnAir is on the test network.
-
-### Handles
-
-A handle is 3 to 32 characters: lowercase letters, digits and single hyphens. It cannot start or end with a hyphen. The SDK calls it a builder slug, and exports the rule as [`isValidBuilderSlug`](/docs/developers/builder#isvalidbuilderslug).
-
-| Handle | Valid |
-| --- | --- |
-| `lagos-footy` | yes |
-| `ab` | no, too short |
-| `a--b` | no, double hyphen |
-| `-abc` | no, leading hyphen |
-| `Abc` | no, uppercase |
 
 ## The embed widget
 
@@ -68,7 +46,7 @@ The widget is a small page made to sit in an iframe. It lists the four open mark
 
 | Parameter | Meaning |
 | --- | --- |
-| `builder` | Your handle. The widget shows "Via @your-handle" in its header. An invalid handle is ignored. |
+| `builder` | Your handle. The widget shows your short wallet address in its header. An invalid handle is ignored. |
 
 The widget is the only OnAir page that can be shown in an iframe.
 
@@ -103,15 +81,15 @@ const code = encodeSlipCode({
   marketId: "cbn-mpc-feb-2027",
   side: "NO",
   amountUsdt: 12.5,
-  builderSlug: "lagos-footy-bot",
+  builderSlug: "w3zjcnsulzhrrk7vsk4u2sqzou82tbmq",
   tipsterNote: "CBN to hold",
 });
-// "PRED-eyJtIjoiY2JuLW1wYy1mZWItMjAyNyIsInMiOiJOIiwiYSI6MTIuNSwiYiI6ImxhZ29zLWZvb3R5LWJvdCIsIm4iOiJDQk4gdG8gaG9sZCJ9"
+// "PRED-eyJtIjoiY2JuLW1wYy1mZWItMjAyNyIsInMiOiJOIiwiYSI6MTIuNSwiYiI6InczempjbnN1bHpocnJrN3ZzazR1MnNxem91ODJ0Ym1xIiwibiI6IkNCTiB0byBob2xkIn0"
 
 const link = `https://tokenonair.com/slip/${code}`;
 ```
 
-The slip page shows your handle, the pick, the amount and the note. The visitor can take the same side or the other one. Nothing is bought until they confirm. Opening the link credits you in the same way as `ref`.
+The slip page shows your short wallet address, the pick, the amount and the note. The visitor can take the same side or the other one. Nothing is bought until they confirm. Opening the link credits you in the same way as `ref`.
 
 Try it in the [playground](/playground#builder-links).
 
@@ -122,21 +100,21 @@ If people trade inside your app, pass your handle with each transaction. There i
 ```ts
 import { encodeBuilderId } from "@tokenonair/sdk";
 
-encodeBuilderId("lagos-footy");
-// "0xfbb50100fe135170299e929ad44c003701bc7a2954316df97c6aa94dfa76495f"
+encodeBuilderId("w3zjcnsulzhrrk7vsk4u2sqzou82tbmq");
+// "0x0000000000000000000000002222222222222222222222222222222222222222"
 ```
 
 Pass it as `tipsterId` to [`encodePoolBuy`](/docs/developers/pool#encodepoolbuy) and [`encodePoolSell`](/docs/developers/pool#encodepoolsell).
 
-## Collect your fees
+## Get paid
 
-Use the **Earn** tab, or send [`encodePoolClaimFees`](/docs/developers/pool#encodepoolclaimfees) from your approved wallet. Each market holds its own fees.
+OnAir sends your fees to your wallet once they reach $1 in a market, or when it ends. You can also collect them yourself at any time with [`encodePoolClaimFees`](/docs/developers/pool#encodepoolclaimfees).
 
 ## The Developers tab
 
 The **Developers** tab in the app estimates what you could earn and gives you ready-made code for TypeScript, Telegram and the widget.
 
-<Screenshot name="builders-desktop" device="desktop" alt="The Developers page with three steps, an earnings calculator showing $2,025 a month for $250,000 of trading, and an Apply button" caption="The Developers tab at tokenonair.com." />
+<Screenshot name="builders-desktop" device="desktop" alt="The Developers page with three steps, an earnings calculator showing $2,025 a month for $250,000 of trading, and a button to get your code" caption="The Developers tab at tokenonair.com." />
 
 ## Rules
 

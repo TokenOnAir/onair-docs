@@ -47,6 +47,8 @@ async function session(group, device, theme, run) {
   if (SHOWN_ORIGIN !== BASE_URL) {
     await context.route(`${SHOWN_ORIGIN}/**`, async (route) => {
       const request = route.request();
+      // A stream never ends, so it cannot be answered this way.
+      if (request.url().includes("/api/live/stream")) return route.abort();
       try {
         const response = await route.fetch({
           url: BASE_URL + request.url().slice(SHOWN_ORIGIN.length),
