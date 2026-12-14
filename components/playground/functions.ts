@@ -141,7 +141,7 @@ const EXAMPLE_HANDLE = walletHandle(TRADER_DEFAULT);
 
 const POOL_FIELDS: Field[] = [
   { name: 'pot', label: 'Pot (USDT)', type: 'amount', defaultValue: '150', hint: 'All the money in the market.' },
-  { name: 'feeBps', label: 'Trading fee (bps)', type: 'integer', defaultValue: '180', hint: '180 bps is 1.8%.' },
+  { name: 'feeBps', label: 'Trading fee (bps)', type: 'integer', defaultValue: '350', hint: '350 bps is 3.5%.' },
   { name: 'yesShares', label: 'Yes shares', type: 'amount', defaultValue: '106.06601717798212866' },
   { name: 'noShares', label: 'No shares', type: 'amount', defaultValue: '106.06601717798212866', hint: 'Equal shares mean a 50% chance.' },
   SIDE_FIELD,

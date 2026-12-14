@@ -45,7 +45,7 @@ const pool = {
   pot: 150n * 10n ** 18n,
   yesShares: 106_066_017_177_982_128_660n,
   noShares: 106_066_017_177_982_128_660n,
-  feeBps: 180,
+  feeBps: 350,
 };
 ```
 
@@ -67,10 +67,10 @@ function quotePoolBuy(state: PoolState, isYes: boolean, amountIn: bigint): PoolB
 ```ts
 quotePoolBuy(pool, true, 5n * 10n ** 18n);
 // {
-//   shares: 6_837_074_453_735_379_414n,
-//   fee: 90_000_000_000_000_000n,
-//   payoutIfWins: 9_380_887_523_283_811_027n,
-//   chanceYesBps: 5311,
+//   shares: 6_720_420_947_352_780_774n,
+//   fee: 175_000_000_000_000_000n,
+//   payoutIfWins: 9_225_303_950_264_318_554n,
+//   chanceYesBps: 5306,
 // }
 ```
 
@@ -95,8 +95,8 @@ It throws a `RangeError`, `Cannot sell more shares than exist.`, when `shares` i
 ```ts
 quotePoolSell(pool, true, 10n * 10n ** 18n);
 // {
-//   amountOut: 6_772_129_878_030_275_346n,
-//   fee: 124_132_726_888_538_651n,
+//   amountOut: 6_654_893_413_746_655_508n,
+//   fee: 241_369_191_172_158_489n,
 //   chanceYesBps: 4506,
 // }
 ```
@@ -126,7 +126,7 @@ function withSlippage(amount: bigint, slippageBps?: number): bigint; // default 
 ```
 
 ```ts
-withSlippage(6_837_074_453_735_379_414n); // 6_700_332_964_660_671_825n
+withSlippage(6_720_420_947_352_780_774n); // 6_586_012_528_405_725_158n
 withSlippage(1000n, 100);                 // 990n
 ```
 
@@ -156,7 +156,7 @@ const tx = encodePoolBuy({
   market: "0x4444444444444444444444444444444444444444",
   isYes: true,
   amountIn: 5n * 10n ** 18n,
-  minShares: 6_700_332_964_660_671_825n,
+  minShares: 6_586_012_528_405_725_158n,
   tipsterId: encodeBuilderId(walletHandle(YOUR_WALLET)),
 });
 
@@ -183,7 +183,7 @@ const tx = encodePoolSell({
   market: "0x4444444444444444444444444444444444444444",
   isYes: true,
   shares: 10n * 10n ** 18n,
-  minAmountOut: withSlippage(6_772_129_878_030_275_346n),
+  minAmountOut: withSlippage(6_654_893_413_746_655_508n),
 });
 
 tx.data.slice(0, 10); // "0x33de42f1"
@@ -293,10 +293,10 @@ Outcome codes match `POOL_OUTCOMES`: `0` unresolved, `1` Yes, `2` No, `3` cancel
 
 ## Fees
 
-| Part | Share of the 1.8% fee | For every $100 traded |
+| Part | Share of the 3.5% fee | For every $100 traded |
 | --- | --- | --- |
-| Tipster | 45% | $0.81 |
-| Everyone with money in the pot, shared | 30% | $0.54 |
-| OnAir | The rest | |
+| Tipster | 25% | $0.88 ($0.875) |
+| Everyone with money in the pot, shared | 20% | $0.70 |
+| OnAir | The rest | $1.93–$2.80 |
 
 Read the fee from the market with `feeBps`. Do not hard-code it.

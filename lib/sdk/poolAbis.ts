@@ -33,6 +33,11 @@ export const POOL_MARKET_ABI = [
   },
   {
     "inputs": [],
+    "name": "InsufficientCollateral",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidCloseTime",
     "type": "error"
   },
@@ -44,6 +49,11 @@ export const POOL_MARKET_ABI = [
   {
     "inputs": [],
     "name": "InvalidInitialOdds",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidInitialization",
     "type": "error"
   },
   {
@@ -69,6 +79,16 @@ export const POOL_MARKET_ABI = [
   {
     "inputs": [],
     "name": "NotEnoughShares",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NotInitializing",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NotLauncher",
     "type": "error"
   },
   {
@@ -232,6 +252,18 @@ export const POOL_MARKET_ABI = [
       }
     ],
     "name": "FeesCollected",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "name": "version",
+        "type": "uint64"
+      }
+    ],
+    "name": "Initialized",
     "type": "event"
   },
   {
@@ -819,6 +851,54 @@ export const POOL_MARKET_ABI = [
   {
     "inputs": [
       {
+        "name": "closeTime_",
+        "type": "uint64"
+      },
+      {
+        "name": "feeBps_",
+        "type": "uint16"
+      },
+      {
+        "name": "minBuy_",
+        "type": "uint256"
+      },
+      {
+        "name": "reviewWindow_",
+        "type": "uint64"
+      },
+      {
+        "name": "question_",
+        "type": "string"
+      },
+      {
+        "name": "owner_",
+        "type": "address"
+      },
+      {
+        "name": "reporter_",
+        "type": "address"
+      }
+    ],
+    "name": "initialize",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "launcher",
+    "outputs": [
+      {
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "name": "",
         "type": "address"
       }
@@ -915,6 +995,26 @@ export const POOL_MARKET_ABI = [
       }
     ],
     "name": "open",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "name": "maker",
+        "type": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "name": "initialYesBps",
+        "type": "uint16"
+      }
+    ],
+    "name": "openFor",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1349,6 +1449,25 @@ export const POOL_MARKET_ABI = [
 export const POOL_LAUNCHER_ABI = [
   {
     "inputs": [],
+    "name": "FailedDeployment",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "name": "balance",
+        "type": "uint256"
+      },
+      {
+        "name": "needed",
+        "type": "uint256"
+      }
+    ],
+    "name": "InsufficientBalance",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidFee",
     "type": "error"
   },
@@ -1370,6 +1489,21 @@ export const POOL_LAUNCHER_ABI = [
       }
     ],
     "name": "OwnableUnauthorizedAccount",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ReentrancyGuardReentrantCall",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address"
+      }
+    ],
+    "name": "SafeERC20FailedOperation",
     "type": "error"
   },
   {
@@ -1516,6 +1650,78 @@ export const POOL_LAUNCHER_ABI = [
       {
         "name": "closeTime",
         "type": "uint64"
+      },
+      {
+        "name": "seedAmount",
+        "type": "uint256"
+      },
+      {
+        "name": "initialYesBps",
+        "type": "uint16"
+      }
+    ],
+    "name": "createAndOpen",
+    "outputs": [
+      {
+        "name": "market",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "name": "question",
+            "type": "string"
+          },
+          {
+            "name": "sourceUrl",
+            "type": "string"
+          },
+          {
+            "name": "closeTime",
+            "type": "uint64"
+          },
+          {
+            "name": "seedAmount",
+            "type": "uint256"
+          },
+          {
+            "name": "initialYesBps",
+            "type": "uint16"
+          }
+        ],
+        "name": "specs",
+        "type": "tuple[]"
+      }
+    ],
+    "name": "createAndOpenMany",
+    "outputs": [
+      {
+        "name": "created",
+        "type": "address[]"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "name": "question",
+        "type": "string"
+      },
+      {
+        "name": "sourceUrl",
+        "type": "string"
+      },
+      {
+        "name": "closeTime",
+        "type": "uint64"
       }
     ],
     "name": "createMarket",
@@ -1547,6 +1753,18 @@ export const POOL_LAUNCHER_ABI = [
       {
         "name": "",
         "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "implementation",
+    "outputs": [
+      {
+        "name": "",
+        "type": "address"
       }
     ],
     "stateMutability": "view",

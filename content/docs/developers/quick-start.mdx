@@ -44,15 +44,15 @@ const pool = {
   pot: 150n * 10n ** 18n,
   yesShares: 106_066_017_177_982_128_660n,
   noShares: 106_066_017_177_982_128_660n,
-  feeBps: 180,
+  feeBps: 350,
 };
 
 const amountIn = 5n * 10n ** 18n; // 5 USDT
 const quote = quotePoolBuy(pool, true, amountIn);
 
-quote.payoutIfWins; // 9_380_887_523_283_811_027n -> about 9.38 USDT if Yes wins
-quote.fee;          // 90_000_000_000_000_000n    -> 0.09 USDT, already included
-quote.chanceYesBps; // 5311                       -> Yes moves from 50% to 53%
+quote.payoutIfWins; // 9_225_303_950_264_318_554n -> about 9.23 USDT if Yes wins
+quote.fee;          // 175_000_000_000_000_000n   -> 0.175 USDT, already included
+quote.chanceYesBps; // 5306                       -> Yes moves from 50% to 53%
 
 const minShares = withSlippage(quote.shares); // accept at most 2% fewer shares
 ```

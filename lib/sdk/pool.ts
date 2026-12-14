@@ -1,12 +1,12 @@
 import { encodeFunctionData } from "viem";
-import { POOL_MARKET_ABI } from "./poolAbis";
+import { POOL_LAUNCHER_ABI, POOL_MARKET_ABI } from "./poolAbis";
 
 /** Shared fee settings for pool markets. The trading fee itself is read from each market. */
-export const POOL_FEE_BPS = 180;
+export const POOL_FEE_BPS = 350;
 /** Share of the trading fee paid to the tipster who brought the trade. */
-export const TIPSTER_SHARE_BPS = 4500;
+export const TIPSTER_SHARE_BPS = 2500;
 /** Share of the trading fee split among everyone who added money to the pot. */
-export const MAKER_SHARE_BPS = 3000;
+export const MAKER_SHARE_BPS = 2000;
 
 const BPS = 10_000n;
 const ZERO_BYTES32 = `0x${"0".repeat(64)}` as const;
@@ -141,6 +141,25 @@ export function encodePoolOpen(p: { market: `0x${string}`; seed: bigint; initial
   return {
     to: p.market,
     data: encodeFunctionData({ abi: POOL_MARKET_ABI, functionName: "open", args: [p.seed, p.initialYesBps] }),
+  };
+}
+
+/** Clones, funds, and opens a market in one transaction. Only the operator can send this. */
+export function encodePoolCreateAndOpen(p: {
+  launcher: `0x${string}`;
+  question: string;
+  sourceUrl: string;
+  closeTime: bigint;
+  seed: bigint;
+  initialYesBps: number;
+}): TxRequest {
+  return {
+    to: p.launcher,
+    data: encodeFunctionData({
+      abi: POOL_LAUNCHER_ABI,
+      functionName: "createAndOpen",
+      args: [p.question, p.sourceUrl, p.closeTime, p.seed, p.initialYesBps],
+    }),
   };
 }
 

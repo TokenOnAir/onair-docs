@@ -13,7 +13,7 @@ const ENTRIES = [
     href: '/docs/developers',
     icon: Code2,
     title: 'Developers',
-    body: 'Bring OnAir markets to your own site, bot or app, and earn 45% of the trading fee on the trades you send.',
+    body: 'Bring OnAir markets to your own site, bot or app, and earn 25% of the trading fee on the trades you send.',
     cta: 'Read the developer guide',
   },
   {

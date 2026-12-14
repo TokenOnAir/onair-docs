@@ -36,9 +36,9 @@ type PoolOutcome = "UNRESOLVED" | "YES" | "NO" | "INVALID";
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
-| `POOL_FEE_BPS` | `180` | The usual trading fee, 1.8%. Read `feeBps` from the market for the exact one. |
-| `TIPSTER_SHARE_BPS` | `4500` | The tipster's part of the fee, 45%. |
-| `MAKER_SHARE_BPS` | `3000` | The part of the fee shared by everyone with money in the pot, 30%. |
+| `POOL_FEE_BPS` | `350` | The usual trading fee, 3.5%. Read `feeBps` from the market for the exact one. |
+| `TIPSTER_SHARE_BPS` | `2500` | The tipster's part of the fee, 25%. |
+| `MAKER_SHARE_BPS` | `2000` | The part of the fee shared by everyone with money in the pot, 20%. |
 | `POOL_OUTCOMES` | `["UNRESOLVED", "YES", "NO", "INVALID"]` | Outcome names by contract code. `INVALID` means cancelled. |
 
 See [Pool markets](/docs/developers/pool) for the functions that use them, and [`BUILDER_SLUG_PATTERN`](/docs/developers/builder#builder_slug_pattern) and [ABIs](/docs/developers/abis) for builder and contract constants.
