@@ -254,7 +254,7 @@ maxMakerLossBps(2000); // 5528 -> 55.28%
 | Waiting for a pot | `seed` is `0` | `open` |
 | Trading | `seed` is above `0`, `reportedAt` is `0` and the time is before `closeTime` | `buy`, `sell` |
 | Closed | The time is at or after `closeTime`, and `reportedAt` and `outcome()` are `0` | Nothing to trade |
-| Result posted | `reportedAt` is above `0` and `outcome()` is `0` | Wait until `reportedAt + reviewWindow`. `reportedOutcome` and `evidence` hold the result and its source. The result can still be corrected. |
+| Result posted | `reportedAt` is above `0` and `outcome()` is `0` | Wait until `reportedAt + reviewWindow`. `reportedOutcome` and `evidence` hold the result and its source. The result can still be corrected, until 7 days after `firstReportedAt`. |
 | Final | `outcome()` is above `0` | `claim` |
 
 `claimFees` works at every stage.
@@ -270,7 +270,7 @@ Outcome codes match `POOL_OUTCOMES`: `0` unresolved, `1` Yes, `2` No, `3` cancel
 | `BelowMinimum` | The amount is under the market's `minBuy`. |
 | `SlippageExceeded` | The price moved past your limit. Quote again. |
 | `MarketClosed` | Trading has ended. |
-| `MarketPaused` | Trading is stopped for now. |
+| `EnforcedPause` | Trading is stopped for now. |
 | `NotOpen` | The starting pot has not been added yet. |
 | `NotEnoughShares` | The seller does not hold that many shares. |
 | `NotResolved` | The result is not final yet. |

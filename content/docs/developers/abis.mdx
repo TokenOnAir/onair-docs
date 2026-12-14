@@ -21,7 +21,7 @@ One [pool market](/docs/developers/pool). These are the parts an app needs.
 | `quoteSell(isYes, shares)` | `amountOut`, `fee` |
 | `yesOf(address)`, `noOf(address)` | A wallet's shares. |
 | `payoutIfWins(address, yesWins)` | What a wallet would collect for that result, at this moment. |
-| `closeTime`, `reportedAt`, `reviewWindow` | Times in Unix seconds, and a length in seconds. |
+| `closeTime`, `firstReportedAt`, `reportedAt`, `reviewWindow` | Times in Unix seconds, and a length in seconds. |
 | `seed`, `paused` | The starting pot, and whether trading is stopped. |
 | `reportedOutcome`, `outcome` | The posted result, and the final one. Codes match `POOL_OUTCOMES`. |
 | `evidence` | The link to the source of the result. |

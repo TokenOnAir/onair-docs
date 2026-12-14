@@ -18,7 +18,17 @@ export const POOL_MARKET_ABI = [
   },
   {
     "inputs": [],
+    "name": "EnforcedPause",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "EvidenceRequired",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ExpectedPause",
     "type": "error"
   },
   {
@@ -49,11 +59,6 @@ export const POOL_MARKET_ABI = [
   {
     "inputs": [],
     "name": "MarketClosed",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "MarketPaused",
     "type": "error"
   },
   {
@@ -129,6 +134,11 @@ export const POOL_MARKET_ABI = [
   {
     "inputs": [],
     "name": "TooEarlyToVoid",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TooLateToCorrect",
     "type": "error"
   },
   {
@@ -255,6 +265,23 @@ export const POOL_MARKET_ABI = [
         "type": "address"
       }
     ],
+    "name": "OwnershipTransferStarted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "previousOwner",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
     "name": "OwnershipTransferred",
     "type": "event"
   },
@@ -263,11 +290,11 @@ export const POOL_MARKET_ABI = [
     "inputs": [
       {
         "indexed": false,
-        "name": "paused",
-        "type": "bool"
+        "name": "account",
+        "type": "address"
       }
     ],
-    "name": "PausedUpdated",
+    "name": "Paused",
     "type": "event"
   },
   {
@@ -331,6 +358,18 @@ export const POOL_MARKET_ABI = [
   },
   {
     "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "Unpaused",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
     "inputs": [],
     "name": "Voided",
     "type": "event"
@@ -342,6 +381,18 @@ export const POOL_MARKET_ABI = [
       {
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "CORRECT_WITHIN",
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64"
       }
     ],
     "stateMutability": "view",
@@ -441,6 +492,13 @@ export const POOL_MARKET_ABI = [
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "acceptOwnership",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -587,6 +645,18 @@ export const POOL_MARKET_ABI = [
       {
         "name": "",
         "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "firstReportedAt",
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64"
       }
     ],
     "stateMutability": "view",
@@ -759,6 +829,18 @@ export const POOL_MARKET_ABI = [
       {
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "pendingOwner",
+    "outputs": [
+      {
+        "name": "",
+        "type": "address"
       }
     ],
     "stateMutability": "view",
@@ -1192,8 +1274,32 @@ export const POOL_LAUNCHER_ABI = [
         "type": "address"
       }
     ],
+    "name": "OwnershipTransferStarted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "previousOwner",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
     "name": "OwnershipTransferred",
     "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "acceptOwnership",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
   },
   {
     "inputs": [],
@@ -1325,6 +1431,18 @@ export const POOL_LAUNCHER_ABI = [
   {
     "inputs": [],
     "name": "owner",
+    "outputs": [
+      {
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "pendingOwner",
     "outputs": [
       {
         "name": "",
@@ -1545,6 +1663,23 @@ export const TIPSTER_REGISTRY_ABI = [
         "type": "address"
       }
     ],
+    "name": "OwnershipTransferStarted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "name": "previousOwner",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "name": "newOwner",
+        "type": "address"
+      }
+    ],
     "name": "OwnershipTransferred",
     "type": "event"
   },
@@ -1558,6 +1693,13 @@ export const TIPSTER_REGISTRY_ABI = [
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "acceptOwnership",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -1669,6 +1811,18 @@ export const TIPSTER_REGISTRY_ABI = [
   {
     "inputs": [],
     "name": "owner",
+    "outputs": [
+      {
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "pendingOwner",
     "outputs": [
       {
         "name": "",
