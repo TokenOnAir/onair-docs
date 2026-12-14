@@ -34,7 +34,7 @@ export default function HomePage() {
           Trade what you know. Build on what others trade.
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-fd-muted-foreground">
-          OnAir is a prediction market app for Nigeria at app.tokenonair.com. These docs show how to use it and
+          OnAir is a prediction market app for Nigeria at tokenonair.com. These docs show how to use it and
           how to build on it.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

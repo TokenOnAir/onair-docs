@@ -1,6 +1,6 @@
 # OnAir Docs
 
-Documentation site for [OnAir](https://app.tokenonair.com), a prediction market web app.
+Documentation site for [OnAir](https://tokenonair.com), a prediction market web app.
 
 Author: RSA
 
@@ -61,13 +61,13 @@ pnpm screenshots
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BASE_URL` | `http://127.0.0.1:3099` | The OnAir app to capture. |
-| `SHOWN_ORIGIN` | `https://app.tokenonair.com` | The address the app appears to be at, so tipster links and share cards in the images show the public address. Requests are still answered by `BASE_URL`. |
+| `SHOWN_ORIGIN` | `https://tokenonair.com` | The address the app appears to be at, so tipster links and share cards in the images show the public address. Requests are still answered by `BASE_URL`. |
 | `MARKET_ID` | `usd-ngn-q1-2027` | The market used for market and trade screens. |
 | `PLAYWRIGHT_BROWSERS_PATH` | `~/.cache/ms-playwright` | Where Playwright looks for Chromium. |
 
 ```bash
 # Capture from another deployment
-BASE_URL=https://app.tokenonair.com pnpm screenshots
+BASE_URL=https://tokenonair.com pnpm screenshots
 
 # Capture only some groups
 pnpm screenshots home dark

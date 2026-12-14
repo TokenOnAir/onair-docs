@@ -13,7 +13,7 @@ const instrument = Instrument_Sans({
 export const metadata: Metadata = {
   title: { default: appName, template: `%s | ${appName}` },
   description:
-    'How to use OnAir, the prediction market app on app.tokenonair.com, and how to build on it: user guide, developer docs, SDK reference and an SDK playground.',
+    'How to use OnAir, the prediction market app on tokenonair.com, and how to build on it: user guide, developer docs, SDK reference and an SDK playground.',
   applicationName: appName,
   authors: [{ name: author }],
   creator: author,

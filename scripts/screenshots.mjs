@@ -4,7 +4,7 @@
  * The pool-*, earn-*, maker-* and wallet-* images need a connected test wallet and are taken separately.
  *
  *   pnpm screenshots                         # against http://127.0.0.1:3099
- *   BASE_URL=https://app.tokenonair.com pnpm screenshots
+ *   BASE_URL=https://tokenonair.com pnpm screenshots
  *   SHOWN_ORIGIN=https://example.com pnpm screenshots   # address shown in invite links
  *   pnpm screenshots home market             # only shots whose group matches
  *
@@ -25,7 +25,7 @@ const BASE_URL = (process.env.BASE_URL || "http://127.0.0.1:3099").replace(/\/$/
 // The address shown inside the app (invite links, share cards). When it differs from
 // BASE_URL, pages are opened at this address and every request is answered from BASE_URL,
 // so nothing is sent to the real site.
-const SHOWN_ORIGIN = (process.env.SHOWN_ORIGIN || "https://app.tokenonair.com").replace(/\/$/, "");
+const SHOWN_ORIGIN = (process.env.SHOWN_ORIGIN || "https://tokenonair.com").replace(/\/$/, "");
 const MARKET_ID = process.env.MARKET_ID || "usd-ngn-q1-2027";
 const OUT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "screenshots");
 const only = process.argv.slice(2);

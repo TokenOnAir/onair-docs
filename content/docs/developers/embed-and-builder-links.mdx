@@ -7,7 +7,7 @@ You do not need the SDK to bring people to OnAir. An iframe or a link is enough.
 
 ## Get approved
 
-Only approved handles earn. Apply once on the **Earn** tab at [app.tokenonair.com](https://app.tokenonair.com):
+Only approved handles earn. Apply once on the **Earn** tab at [tokenonair.com](https://tokenonair.com):
 
 <Steps>
 <Step>
@@ -21,7 +21,7 @@ Fees can only be collected from this wallet.
 
 ### Choose a handle and add a contact
 
-Then read the [terms](https://app.tokenonair.com/terms#tipsters) and sign the free message.
+Then read the [terms](https://tokenonair.com/terms#tipsters) and sign the free message.
 
 </Step>
 <Step>
@@ -57,7 +57,7 @@ The widget is a small page made to sit in an iframe. It lists the four open mark
 
 ```html
 <iframe
-  src="https://app.tokenonair.com/embed?builder=your-handle"
+  src="https://tokenonair.com/embed?builder=your-handle"
   sandbox="allow-scripts allow-same-origin allow-popups"
   referrerpolicy="strict-origin"
   loading="lazy"
@@ -79,9 +79,9 @@ The widget is the only OnAir page that can be shown in an iframe.
 Add `ref` to the home page or any market link.
 
 ```text
-https://app.tokenonair.com/?ref=your-handle
-https://app.tokenonair.com/market/{marketId}?ref=your-handle
-https://app.tokenonair.com/market/{marketId}?side=no&ref=your-handle
+https://tokenonair.com/?ref=your-handle
+https://tokenonair.com/market/{marketId}?ref=your-handle
+https://tokenonair.com/market/{marketId}?side=no&ref=your-handle
 ```
 
 | Parameter | Values | Effect |
@@ -108,7 +108,7 @@ const code = encodeSlipCode({
 });
 // "PRED-eyJtIjoiY2JuLW1wYy1mZWItMjAyNyIsInMiOiJOIiwiYSI6MTIuNSwiYiI6ImxhZ29zLWZvb3R5LWJvdCIsIm4iOiJDQk4gdG8gaG9sZCJ9"
 
-const link = `https://app.tokenonair.com/slip/${code}`;
+const link = `https://tokenonair.com/slip/${code}`;
 ```
 
 The slip page shows your handle, the pick, the amount and the note. The visitor can take the same side or the other one. Nothing is bought until they confirm. Opening the link credits you in the same way as `ref`.
@@ -136,8 +136,8 @@ Use the **Earn** tab, or send [`encodePoolClaimFees`](/docs/developers/pool#enco
 
 The **Developers** tab in the app estimates what you could earn and gives you ready-made code for TypeScript, Telegram and the widget.
 
-<Screenshot name="builders-desktop" device="desktop" alt="The Developers page with three steps, an earnings calculator showing $2,025 a month for $250,000 of trading, and an Apply button" caption="The Developers tab at app.tokenonair.com." />
+<Screenshot name="builders-desktop" device="desktop" alt="The Developers page with three steps, an earnings calculator showing $2,025 a month for $250,000 of trading, and an Apply button" caption="The Developers tab at tokenonair.com." />
 
 ## Rules
 
-Say that you earn from your links, never promise winnings, and do not market to anyone under 18. The full rules are in the [terms](https://app.tokenonair.com/terms#tipsters).
+Say that you earn from your links, never promise winnings, and do not market to anyone under 18. The full rules are in the [terms](https://tokenonair.com/terms#tipsters).
