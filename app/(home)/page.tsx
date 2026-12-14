@@ -93,8 +93,7 @@ export default function HomePage() {
       </section>
 
       <p className="mt-10 max-w-2xl text-sm leading-relaxed text-fd-muted-foreground">
-        OnAir is a test version. It uses free test USDT on BNB Chain testnet and a practice balance in the
-        app. No real money is used.
+        OnAir runs on BNB Chain testnet with free test USDT today. Real USDT is not open yet.
       </p>
     </main>
   );

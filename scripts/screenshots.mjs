@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 /**
  * Regenerates the docs screenshots that need no wallet into public/screenshots/.
- * The pool-*, earn-*, maker-* and wallet-* images need a connected test wallet and are taken separately.
+ * The other images need a connected wallet and are taken separately.
  *
  *   pnpm screenshots                         # against http://127.0.0.1:3099
  *   BASE_URL=https://tokenonair.com pnpm screenshots
  *   SHOWN_ORIGIN=https://example.com pnpm screenshots   # address shown in invite links
  *   pnpm screenshots home market             # only shots whose group matches
- *
- * The script never confirms a market trade, so it does not move live prices.
- * Balances in the app are simulated and stored in the browser profile, which
- * is thrown away after each run.
  */
 import { mkdir } from "node:fs/promises";
 import os from "node:os";
@@ -26,7 +22,6 @@ const BASE_URL = (process.env.BASE_URL || "http://127.0.0.1:3099").replace(/\/$/
 // BASE_URL, pages are opened at this address and every request is answered from BASE_URL,
 // so nothing is sent to the real site.
 const SHOWN_ORIGIN = (process.env.SHOWN_ORIGIN || "https://tokenonair.com").replace(/\/$/, "");
-const MARKET_ID = process.env.MARKET_ID || "usd-ngn-q1-2027";
 const OUT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "screenshots");
 const only = process.argv.slice(2);
 
@@ -46,6 +41,7 @@ async function session(group, device, theme, run) {
     ...PROFILES[device],
     colorScheme: theme,
     locale: "en-NG",
+    timezoneId: "Africa/Lagos",
     serviceWorkers: "block",
   });
   if (SHOWN_ORIGIN !== BASE_URL) {
@@ -98,100 +94,15 @@ async function session(group, device, theme, run) {
   }
 }
 
-/** Opens the mobile buy sheet on the market page and types an amount. */
-async function openBuySheet(page, amount = "5000") {
-  await page.getByRole("button", { name: /^Buy Yes/ }).first().click();
-  await page.waitForTimeout(600);
-  await page.getByRole("dialog").locator(`#amt-${MARKET_ID}`).fill(amount);
-  await page.waitForTimeout(400);
-}
-
-async function openDeposit(page) {
-  await page.getByRole("button", { name: /deposit/i }).first().click();
-  await page.waitForTimeout(600);
-}
-
 // ------------------------------------------------------------ Android, light
-await session("home market trade", "android", "light", async ({ page, go, shot, step }) => {
+await session("home", "android", "light", async ({ page, go, shot, step }) => {
   await step("home", async () => {
     await go("/");
     await shot("home");
   });
-
-  await step("market-order-book", async () => {
-    await go(`/market/${MARKET_ID}`);
-    await page.getByRole("region", { name: "Order book and recent trades" }).scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollBy(0, 120));
-    await page.waitForTimeout(400);
-    await shot("market-order-book");
-  });
-
-  await step("buy-sheet", async () => {
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await openBuySheet(page);
-    await shot("buy-sheet");
-  });
-
-  await step("buy-review", async () => {
-    await page.getByRole("dialog").getByRole("button", { name: /^Buy Yes$/ }).click();
-    await page.waitForTimeout(500);
-    await shot("buy-review");
-  });
-
-  await step("limit-order", async () => {
-    const sheet = page.getByRole("dialog");
-    await sheet.getByRole("button", { name: "Edit" }).click();
-    await sheet.getByRole("radio", { name: "Limit" }).click();
-    await page.waitForTimeout(300);
-    // Ten cents under the market so the order rests instead of filling.
-    for (let i = 0; i < 10; i++) await sheet.getByRole("button", { name: "Decrease limit price" }).click();
-    await page.waitForTimeout(300);
-    await shot("limit-order");
-  });
-
-  await step("limit-placed", async () => {
-    const sheet = page.getByRole("dialog");
-    await sheet.getByRole("button", { name: "Review limit buy" }).click();
-    await page.waitForTimeout(400);
-    await sheet.getByRole("button", { name: /^Place limit buy/ }).click();
-    await page.waitForTimeout(700);
-    await shot("limit-placed");
-  });
-
-  await step("portfolio", async () => {
-    await go("/portfolio");
-    await shot("portfolio");
-  });
-
-  await step("portfolio-open-orders", async () => {
-    await page.getByRole("tab", { name: /Open limit orders/ }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole("tablist", { name: "Portfolio tabs" }).scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollBy(0, -80));
-    await page.waitForTimeout(300);
-    await shot("portfolio-open-orders");
-  });
 });
 
-await session("deposit", "android", "light", async ({ page, go, shot, step }) => {
-  await step("deposit", async () => {
-    await go("/portfolio");
-    await openDeposit(page);
-    await shot("deposit");
-  });
-});
-
-await session("rewards share", "android", "light", async ({ page, go, shot, step }) => {
-  await step("share-card", async () => {
-    await go("/portfolio");
-    await page.getByRole("button", { name: /share P&L/i }).first().click();
-    await page.waitForTimeout(1200);
-    await shot("share-post");
-    await page.getByRole("radio", { name: "Story" }).click();
-    await page.waitForTimeout(700);
-    await shot("share-story");
-  });
-
+await session("suggest booking settings", "android", "light", async ({ page, go, shot, step }) => {
   await step("suggest", async () => {
     await go("/");
     await page.getByRole("button", { name: "Suggest a market" }).click();
@@ -203,7 +114,7 @@ await session("rewards share", "android", "light", async ({ page, go, shot, step
     await go("/");
     const add = page.getByRole("button", { name: /add .*slip/i });
     await add.nth(0).click();
-    await add.nth(3).click();
+    await add.nth(2).click();
     await page.getByRole("button", { name: /Slip/ }).last().click();
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: "Get code" }).click();
@@ -239,10 +150,6 @@ await session("dark", "android", "dark", async ({ page, go, shot, step }) => {
   await step("home-dark", async () => {
     await go("/");
     await shot("home-dark");
-  });
-  await step("portfolio-dark", async () => {
-    await go("/portfolio");
-    await shot("portfolio-dark");
   });
 });
 

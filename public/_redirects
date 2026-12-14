@@ -14,3 +14,4 @@
 /docs/*.md /llms.mdx/docs/:splat.md 200
 /docs/*.txt /llms.mdx/docs/:splat.txt 200
 /docs/guide/withdrawing /docs/guide/adding-money 301
+/docs/guide/points /docs/guide/election-pulse 301
