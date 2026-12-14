@@ -36,9 +36,6 @@ const PROFILES = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
 };
 
-/** A wallet address that is valid on TRON, used to show automatic network matching. */
-const SAMPLE_TRON_ADDRESS = "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE";
-
 await mkdir(OUT_DIR, { recursive: true });
 const browser = await chromium.launch();
 const results = [];
@@ -109,14 +106,9 @@ async function openBuySheet(page, amount = "5000") {
   await page.waitForTimeout(400);
 }
 
-async function openDeposit(page, tab) {
+async function openDeposit(page) {
   await page.getByRole("button", { name: /deposit/i }).first().click();
   await page.waitForTimeout(600);
-  await page.getByRole("radio", { name: /^USDT/ }).click();
-  if (tab === "withdraw") {
-    await page.getByRole("tab", { name: /withdraw/i }).first().click();
-    await page.waitForTimeout(400);
-  }
 }
 
 // ------------------------------------------------------------ Android, light
@@ -181,36 +173,11 @@ await session("home market trade", "android", "light", async ({ page, go, shot, 
   });
 });
 
-await session("deposit withdraw", "android", "light", async ({ page, go, shot, step }) => {
+await session("deposit", "android", "light", async ({ page, go, shot, step }) => {
   await step("deposit", async () => {
     await go("/portfolio");
-    await openDeposit(page, "deposit");
+    await openDeposit(page);
     await shot("deposit");
-  });
-
-  await step("deposit-done", async () => {
-    await page.getByRole("button", { name: "Add demo USDT" }).click();
-    await page.waitForTimeout(500);
-    await shot("deposit-done");
-  });
-
-  await step("withdraw", async () => {
-    await go("/portfolio");
-    await openDeposit(page, "withdraw");
-    await shot("withdraw-amount");
-
-    await page.locator("#wd-usdt").fill("20");
-    await page.locator("#wd-addr").fill(SAMPLE_TRON_ADDRESS);
-    await page.waitForTimeout(500);
-    await shot("withdraw-address");
-
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForTimeout(500);
-    await shot("withdraw-review");
-
-    await page.getByRole("button", { name: /^Send / }).click();
-    await page.waitForTimeout(600);
-    await shot("withdraw-done");
   });
 });
 
@@ -223,14 +190,6 @@ await session("rewards share", "android", "light", async ({ page, go, shot, step
     await page.getByRole("radio", { name: "Story" }).click();
     await page.waitForTimeout(700);
     await shot("share-story");
-  });
-
-  await step("naira", async () => {
-    await go("/portfolio");
-    await openDeposit(page, "deposit");
-    await page.getByRole("radio", { name: /^Naira/ }).click();
-    await page.waitForTimeout(400);
-    await shot("deposit-naira");
   });
 
   await step("suggest", async () => {
