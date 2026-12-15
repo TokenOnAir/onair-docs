@@ -2760,6 +2760,11 @@ export const LIVE_ROUNDS_ABI = [
   },
   {
     "inputs": [],
+    "name": "PriceStillPossible",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "ReentrancyGuardReentrantCall",
     "type": "error"
   },
@@ -3579,6 +3584,26 @@ export const LIVE_ROUNDS_ABI = [
       }
     ],
     "name": "refund",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "name": "ref",
+        "type": "uint256"
+      },
+      {
+        "name": "gapId",
+        "type": "uint80"
+      },
+      {
+        "name": "atEnd",
+        "type": "bool"
+      }
+    ],
+    "name": "refundNoPrice",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
