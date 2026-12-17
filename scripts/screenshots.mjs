@@ -104,25 +104,12 @@ await session("home", "android", "light", async ({ page, go, shot, step }) => {
   });
 });
 
-await session("suggest booking settings", "android", "light", async ({ page, go, shot, step }) => {
+await session("suggest settings", "android", "light", async ({ page, go, shot, step }) => {
   await step("suggest", async () => {
     await go("/");
     await page.getByRole("button", { name: "Suggest a market" }).click();
     await page.waitForTimeout(500);
     await shot("suggest-market");
-  });
-
-  await step("booking", async () => {
-    await go("/");
-    const add = page.getByRole("button", { name: /add .*slip/i });
-    await add.nth(0).click();
-    await add.nth(2).click();
-    await page.getByRole("button", { name: /Slip/ }).last().click();
-    await page.waitForTimeout(500);
-    await page.getByRole("button", { name: "Get code" }).click();
-    await page.getByText("Your booking code").waitFor();
-    await page.waitForTimeout(400);
-    await shot("booking-code");
   });
 
   await step("settings-menu", async () => {

@@ -1,5 +1,5 @@
 import { encodeFunctionData } from "viem";
-import { POOL_LAUNCHER_ABI, POOL_MARKET_ABI } from "./poolAbis";
+import { HOUSE_VAULT_ABI, POOL_LAUNCHER_ABI, POOL_MARKET_ABI } from "./poolAbis";
 
 /** Shared fee settings for pool markets. The trading fee itself is read from each market. */
 export const POOL_FEE_BPS = 350;
@@ -7,6 +7,8 @@ export const POOL_FEE_BPS = 350;
 export const TIPSTER_SHARE_BPS = 2500;
 /** Share of the trading fee split among everyone who added money to the pot. */
 export const MAKER_SHARE_BPS = 2000;
+/** Share of the live-round trading fee credited to the OnAirHouseVault (`oaLP`) LPs. */
+export const VAULT_FEE_SHARE_BPS = 3500;
 
 const BPS = 10_000n;
 const ZERO_BYTES32 = `0x${"0".repeat(64)}` as const;
@@ -188,4 +190,36 @@ export function encodePoolClaimFees(market: `0x${string}`): TxRequest {
 export function maxMakerLossBps(initialYesBps: number): number {
   const p = Math.min(initialYesBps, 10_000 - initialYesBps) / 10_000;
   return Math.ceil((1 - Math.sqrt(p)) * 10_000);
+}
+
+/** Deposits USDT into the ERC-4626 house LP vault (`oaLP`). Approve `vault` for `assets` first. */
+export function encodeVaultDeposit(p: { vault: `0x${string}`; assets: bigint; receiver: `0x${string}` }): TxRequest {
+  return {
+    to: p.vault,
+    data: encodeFunctionData({ abi: HOUSE_VAULT_ABI, functionName: "deposit", args: [p.assets, p.receiver] }),
+  };
+}
+
+/** Queues `shares` of `oaLP` for async redemption after the vault's cooldown delay. */
+export function encodeVaultRequestRedeem(p: { vault: `0x${string}`; shares: bigint }): TxRequest {
+  return {
+    to: p.vault,
+    data: encodeFunctionData({ abi: HOUSE_VAULT_ABI, functionName: "requestRedeem", args: [p.shares] }),
+  };
+}
+
+/** Completes a ready async redemption and sends USDT to `receiver`. */
+export function encodeVaultClaimRedeem(p: { vault: `0x${string}`; receiver: `0x${string}`; minAssetsOut: bigint }): TxRequest {
+  return {
+    to: p.vault,
+    data: encodeFunctionData({ abi: HOUSE_VAULT_ABI, functionName: "claimRedeem", args: [p.receiver, p.minAssetsOut] }),
+  };
+}
+
+/** Cancels a queued async redemption and returns escrowed `oaLP` shares. */
+export function encodeVaultCancelRedeem(vault: `0x${string}`): TxRequest {
+  return {
+    to: vault,
+    data: encodeFunctionData({ abi: HOUSE_VAULT_ABI, functionName: "cancelRedeem" }),
+  };
 }
